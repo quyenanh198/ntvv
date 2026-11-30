@@ -314,7 +314,7 @@ Mỗi giai đoạn là một nhánh và một PR riêng, có tiêu chí nghiệm
 | **P5** Hệ thống phụ | nhiệm vụ, sao, lễ hội, kỹ năng, trang trí đặt trong cảnh, bộ sưu tập, xổ số, năng lượng, thuế và nợ, côn trùng, chó | M1 đạt 59/59 POST, 8/8 GET |
 | **P6** Chuyển hẳn | 3D thành mặc định, xóa client 2D (§10), viết lại `browser-smoke` và giới hạn tải, cập nhật README và tài liệu | M1–M7 đạt; chạy đủ Chromium, Firefox, WebKit |
 
-## 8a. Trạng thái triển khai (cập nhật 12/11/2026)
+## 8a. Trạng thái triển khai (cập nhật 30/11/2026)
 
 | Giai đoạn | Trạng thái | Ghi chú |
 |---|---|---|
@@ -324,7 +324,7 @@ Mỗi giai đoạn là một nhánh và một PR riêng, có tiêu chí nghiệm
 | P3 Sản xuất | Xong | 12 máy: cối xay và 11 tòa nhà trên lưới ô đất phía đông cối xay và phía nam đường (bố cục động: mỗi tòa và mỗi khối ruộng nhận ô gần nhất theo thứ tự mở khóa, người chơi đổi chỗ trong "Thêm" > "Sắp xếp phố xưởng", lưu theo thiết bị; công trường khi chưa mở, hoạt cảnh xây khi lên cấp, quay và hơi nước khi chạy, huy hiệu khi xong), tất cả đọc từ job của server; sheet Chế biến có xếp mẻ, lấy thành phẩm, tăng tốc; sheet Chuồng, Đơn hàng; vật nuôi trong cảnh theo `me.animals` (đói thì cúi đầu, có sản phẩm thì có huy hiệu; tối đa 6 gà, 3 cừu, 3 lợn và 2 con mỗi loài khác); ao cá và nuôi thủy sản, trồng cây ăn quả, tăng tốc bằng kim cương là sheet trong menu "Thêm" |
 | P4 Xã hội | Xong | thăm hàng xóm; hái ké từng ô và hết; tưới giúp, thu giúp, trồng giúp (từng ô và hết); hái ké chuồng và máy; khám xét; tặng, xin, trả lời xin vàng; bảng kẻ trộm; chó canh vườn (thuê trong menu "Thêm"); nhiệm vụ và xếp hạng |
 | P5 Hệ thống phụ | Xong | sao và cột mốc, lễ hội, kỹ năng, xa xỉ phẩm (mua, đeo danh hiệu và khung), xổ số, bộ sưu tập, năng lượng và kim cương, thuế và nợ (hiện trong menu "Thêm"), sinh vật nhỏ nhảy ra theo lịch của server |
-| P6 Chuyển hẳn | Làm một phần | Xong: `/farm/` mở bản 3D mặc định; `?view=2d` mở client cũ; đặt `FARM_DEFAULT_VIEW=2d` để quay lại mà không đổi mã; thiết bị không có WebGL thấy nút sang bản cổ điển; e2e 3D chạy trong CI: Chromium chơi đủ luồng; WebKit chỉ kiểm tra khởi động và nạp state (GL mềm trên CI ~0,4 fps); Firefox headless không có WebGL nên chỉ kiểm tra màn hình dự phòng sang bản cổ điển. Cần thử tay trên máy có GPU thật cho hai engine này. Chưa làm: xóa client 2D (§10 yêu cầu một bản 3D chạy ổn với nhóm nhỏ ít nhất một tuần trước khi xóa) và viết lại `browser-smoke` cho 3D (hiện smoke vẫn kiểm tra client 2D qua `?view=2d`) |
+| P6 Chuyển hẳn | Làm một phần | Xong: `/farm/` mở bản 3D mặc định; `?view=2d` và `FARM_DEFAULT_VIEW=2d` giữ đường lui; thiết bị không có WebGL có nút sang bản cổ điển. CI kiểm tra luồng chơi 3D trên Chromium, khởi động và state trên WebKit, dự phòng trên Firefox headless; `browser:smoke` kiểm tra 3D ở 320/390/768/1280 px, WCAG A/AA cho farm và sheet chính, và chặn truyền tải lần đầu trên 1,0 MB sau khi nén. Bản 2D vẫn có smoke riêng. Còn thiếu: thử WebKit và Firefox với GPU thật, đo fps và pin trên điện thoại, duyệt ảnh chuẩn cho cây/con vật/tòa nhà, bằng chứng nhóm nhỏ dùng 3D ổn ít nhất một tuần, rồi mới xóa bản 2D theo §10. |
 
 Giới hạn đã biết của bản hiện tại:
 - Cảnh 3D vẽ đủ 96 ô mà server có thể cấp (12 ô chính và bảy khối mở rộng). Máy yếu có thể chậm khi có đủ ô; chưa đo trên điện thoại cũ.
