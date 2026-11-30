@@ -35,6 +35,13 @@ if (!(await cspPage.evaluate(() => !!(document.createElement('canvas').getContex
 try { await cspPage.waitForSelector('#boot[hidden]', { state: 'attached', timeout: 30000 }); }
 catch (e) { console.log('boot did not finish:', await cspPage.evaluate(() => document.querySelector('#bootTitle').textContent + ' / ' + document.querySelector('#bootMsg').textContent), JSON.stringify(cspErrs)); throw e; }
 await cspPage.waitForTimeout(1500);
+// CI WebKit has only software GL (about 0.4 fps). Its release check is the first state under the real CSP.
+if (engineName === 'webkit') {
+  const loaded = await cspPage.evaluate(() => document.querySelector('#boot').hidden && Number(document.querySelector('#lvl').textContent) >= 1);
+  if (!loaded || cspErrs.length) throw new Error(`WebKit startup failed: ${JSON.stringify({ loaded, cspErrs })}`);
+  console.log('PASS webkit: 3D scene boots and loads server state under the real CSP');
+  await browser.close(); await app.close(); process.exit(0);
+}
 await cspPage.close();
 // 2) scripted waits need eval, so the driven session bypasses CSP
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, bypassCSP: true });
@@ -83,8 +90,6 @@ step('tree species have distinct canopies and fruit stock changes their model', 
     && new Set(['cam', 'dua', 'xoai'].map(id => Array.from(__farm.template(id, 'grow').attributes.position.array).map(n => n.toFixed(2)).join(','))).size === 3;
 }));
 
-// CI WebKit has only software GL (about 0.4 fps there), which stretches every animation past any sane wait: boot and first state are the check on that engine
-if (engineName === 'webkit') { console.log('PASS webkit: 3D scene boots and loads server state (gameplay steps need a GPU, run on Chromium)'); await browser.close(); await app.close(); process.exit(0); }
 const goldBefore = st.gold;
 await page.evaluate(() => __farm.tapPlot(__farm.plots[0]));
 await page.waitForFunction(() => __farm.store.me.plots[0].crop, null, { timeout: 45000 }).catch(async (e) => { console.log('plant did not land:', await page.evaluate(() => document.querySelector('#toast').textContent), JSON.stringify(errs.slice(-5)), await page.evaluate(() => JSON.stringify({ fps: __farm.perf.gap.slice(-20), farmer: __farm.farmer.state, queue: __farm.farmer.queue.length, task: !!__farm.farmer.task, busy: __farm.plots[0].busy, pending: __farm.plots[0].pending }))); throw e; });
