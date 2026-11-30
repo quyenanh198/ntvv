@@ -68,11 +68,19 @@ try {
       await page.keyboard.press('Escape');
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'bMore', 'Escape returns focus to the opener');
       await page.locator('#khoBtn').click();
+      const inventoryViolations = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }).then(result => result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))));
+      writeFileSync(join(out, 'accessibility-inventory-320.json'), `${JSON.stringify(inventoryViolations, null, 2)}\n`);
+      assert.deepEqual(inventoryViolations, [], '320px inventory accessibility');
       await page.locator('#storeClose').focus();
       await page.keyboard.press('Shift+Tab');
       assert.equal(await page.evaluate(() => document.querySelector('#store').contains(document.activeElement)), true, 'Shift+Tab stays in inventory');
       await page.keyboard.press('Escape');
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'khoBtn', 'inventory returns focus to the opener');
+      await page.locator('#bMachines').click();
+      const machineViolations = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }).then(result => result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))));
+      writeFileSync(join(out, 'accessibility-machines-320.json'), `${JSON.stringify(machineViolations, null, 2)}\n`);
+      assert.deepEqual(machineViolations, [], '320px machines accessibility');
+      await page.keyboard.press('Escape');
     } else {
       await page.locator('#prodClose').click();
     }
