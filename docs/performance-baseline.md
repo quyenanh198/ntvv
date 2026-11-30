@@ -2,7 +2,7 @@
 
 ## 3D client sample
 
-The 3D browser smoke check opens the default `/farm/` route at 320, 390, 768, and 1280px and saves per-resource transfer data in `artifacts/browser-3d/`. A local Chromium 320px sample transferred 1,610,366 B without HTTP compression. The served Three.js module accounted for 1,172,821 B. This local measurement cannot be compared directly with the 1.0 MB **compressed** target in `docs/specification-3d.md`; a release check must measure the deployed server's compressed responses. The 2D baseline below remains relevant while the classic fallback is available.
+The 3D browser smoke check opens the default `/farm/` route at 320, 390, 768, and 1280px and saves per-resource transfer data in `artifacts/browser-3d/`. With `@fastify/compress` serving static assets, a fresh local Chromium 320px sample transferred 512,171 B through the first menu open; the Three.js module accounted for 252,890 B. CI now enforces the 1.0 MB compressed first-load budget. This is a local-server sample; a deployed response and slow-network timing check remain release tasks. The 2D baseline below remains relevant while the classic fallback is available.
 
 The classic-client Chromium smoke check (`npm run browser:smoke:2d`) opens a fresh level-1 farm at 320px, waits for the first plot and the page load event, then records same-origin Performance Resource Timing entries. Its JSON and screenshots are saved as a CI artifact. The sample includes HTTP transfer overhead and only resources loaded before that observation point; external fonts and later gameplay assets are excluded.
 

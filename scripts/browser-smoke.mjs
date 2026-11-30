@@ -79,7 +79,9 @@ try {
     assert.deepEqual(errors, [], `${width}px browser errors`);
     const resources = await page.evaluate(() => performance.getEntriesByType('resource').filter(e => new URL(e.name).origin === location.origin && !e.name.endsWith('/farm/axe.min.js')).map(e => ({ path: new URL(e.name).pathname, transfer: e.transferSize, encoded: e.encodedBodySize })));
     writeFileSync(join(out, `transfer-${width}.json`), `${JSON.stringify(resources, null, 2)}\n`);
-    console.log(`${engineName} ${width}px: 3D farm, menu and layout passed; ${resources.reduce((sum, e) => sum + e.transfer, 0)} transfer bytes`);
+    const transfer = resources.reduce((sum, e) => sum + e.transfer, 0);
+    if (width === 320) assert.ok(transfer <= 1_000_000, `3D first-load transfer exceeds 1.0 MB: ${transfer}`);
+    console.log(`${engineName} ${width}px: 3D farm, menu and layout passed; ${transfer} transfer bytes`);
     await page.close();
   }
 } finally {

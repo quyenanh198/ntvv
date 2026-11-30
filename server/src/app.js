@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
+import compressPlugin from '@fastify/compress';
 import staticPlugin from '@fastify/static';
 
 import {
@@ -2803,6 +2804,7 @@ export function buildApp({ config, db, logger = true }) {
     ? readFileSync(join(view3dDir, 'index.html'), 'utf8').replaceAll('__BOOT__', BOOT_VERSION)
     : null;
 
+  app.register(compressPlugin);
   app.register(staticPlugin, { root: PUBLIC_DIR, prefix: '/farm/', index: false });
   // three.js phục vụ từ chính gói npm đã ghim phiên bản, không qua CDN (CSP chỉ cho 'self').
   app.register(staticPlugin, { root: THREE_DIR, prefix: `/farm/vendor/${THREE_VERSION}/`, index: false, decorateReply: false });
