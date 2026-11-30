@@ -16,7 +16,7 @@ function hideDialog(overlay, fallback) {
   if (overlay.hidden) return;
   overlay.hidden = true;
   const target = overlay._returnFocus;
-  (target?.isConnected && !target.closest('[hidden]') ? target : $(fallback))?.focus();
+  (target?.isConnected && target !== document.body && !target.closest('[hidden]') ? target : $(fallback))?.focus();
 }
 window.addEventListener('keydown', e => {
   const overlay = [$('#prodSheet'), $('#store')].find(el => !el.hidden);
