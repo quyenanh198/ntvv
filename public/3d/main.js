@@ -2173,6 +2173,7 @@ const itemName = (id) => info(id)?.name || id;
 const itemsText = (m) => Object.entries(m || {}).map(([id, n]) => `${n} ${itemName(id)}`).join(', ');
 function renderProd() {
   const me = store.me, rows = $('#prodRows'), tabs = $('#prodTabs');
+  const focusedMachine = tabs.contains(document.activeElement) ? document.activeElement.dataset.machine : null;
   rows.innerHTML = ''; tabs.innerHTML = '';
   rows.classList.toggle('more-grid', prodMode === 'more');
   if (renderExtra(prodMode, { rows, me, cat, nf, api, prodAct, toast, fail, serverNow, fmtDur, itemName, open: openProd, setTitle: t => { $('#prodTitle').textContent = t; }, busy: () => prodBusy, mode: () => prodMode })) return;
@@ -2182,11 +2183,13 @@ function renderProd() {
     if (!cat().machines[prodMachine] || cat().machines[prodMachine].level > me.level) prodMachine = ms.find(m => m.level <= me.level)?.id || null;
     ms.forEach(m => {
       const locked = m.level > me.level, t = document.createElement('button');
-      t.type = 'button'; t.className = 'tab'; t.disabled = locked; t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', String(m.id === prodMachine));
+      t.type = 'button'; t.className = 'tab'; t.disabled = locked; t.dataset.machine = m.id; t.tabIndex = m.id === prodMachine ? 0 : -1;
+      t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', String(m.id === prodMachine)); t.setAttribute('aria-controls', 'prodRows');
       t.textContent = locked ? `${m.name} · cấp ${m.level}` : m.name;
-      t.addEventListener('click', () => { prodMachine = m.id; renderProd(); });
+      t.addEventListener('click', () => selectMachine(m.id));
       tabs.appendChild(t);
     });
+    if (focusedMachine) tabs.querySelector(`[data-machine="${focusedMachine}"]`)?.focus();
     requestAnimationFrame(() => {
       const activeTab = tabs.querySelector('[aria-selected="true"]');
       if (activeTab) tabs.scrollLeft = activeTab.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - activeTab.clientWidth) / 2;
@@ -2327,6 +2330,20 @@ function renderProd() {
     });
   }
 }
+function selectMachine(id) {
+  prodMachine = id; renderProd();
+  $('#prodTabs').querySelector(`[data-machine="${id}"]`)?.focus();
+}
+$('#prodTabs').addEventListener('keydown', e => {
+  if (prodMode !== 'machines' || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const enabled = [...e.currentTarget.querySelectorAll('.tab:not(:disabled)')];
+  if (!enabled.length) return;
+  e.preventDefault();
+  const current = enabled.findIndex(tab => tab.dataset.machine === prodMachine);
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? enabled.length - 1
+    : (current + (e.key === 'ArrowRight' ? 1 : -1) + enabled.length) % enabled.length;
+  selectMachine(enabled[next].dataset.machine);
+});
 async function prodAct(path, body, ok) {
   if (prodBusy) return; prodBusy = true; initAudio(); renderProd();
   try { const r = await doAct(path, body); ok?.(r); sfx.harvest(); }

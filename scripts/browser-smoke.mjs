@@ -80,6 +80,14 @@ try {
       const machineViolations = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } }).then(result => result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }))));
       writeFileSync(join(out, 'accessibility-machines-320.json'), `${JSON.stringify(machineViolations, null, 2)}\n`);
       assert.deepEqual(machineViolations, [], '320px machines accessibility');
+      await page.evaluate(() => { __farm.store.me.level = 100; __farm.openProd('machines'); });
+      const firstMachine = await page.locator('#prodTabs .tab[aria-selected="true"]').getAttribute('data-machine');
+      await page.locator('#prodTabs .tab[aria-selected="true"]').focus();
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await page.evaluate(previous => {
+        const selected = document.querySelector('#prodTabs .tab[aria-selected="true"]');
+        return selected.dataset.machine !== previous && document.activeElement === selected;
+      }, firstMachine), true, 'arrow key selects and focuses the next workshop');
       await page.keyboard.press('Escape');
     } else {
       await page.locator('#prodClose').click();
