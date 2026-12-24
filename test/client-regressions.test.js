@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const client = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
-const server = await readFile(new URL('../server/src/app.js', import.meta.url), 'utf8');
+const [server, pages] = await Promise.all(
+  ['core.js', 'pages.js'].map((name) => readFile(new URL(`../server/src/${name}`, import.meta.url), 'utf8')),
+);
 
 test('inspect reads the plot index before constructing its request', () => {
   const handler = client.slice(client.indexOf("document.getElementById('grid')"), client.indexOf('// ---------- vòng lặp'));
@@ -11,8 +13,8 @@ test('inspect reads the plot index before constructing its request', () => {
 });
 
 test('release identity is content-based instead of process-start time', () => {
-  assert.match(server, /createHash\('sha256'\)/);
-  assert.doesNotMatch(server, /BOOT_VERSION\s*=\s*Date\.now/);
+  assert.match(pages, /createHash\('sha256'\)/);
+  assert.doesNotMatch(pages, /BOOT_VERSION\s*=\s*Date\.now/);
 });
 
 test('normal renders patch the existing DOM instead of replacing the whole app', () => {

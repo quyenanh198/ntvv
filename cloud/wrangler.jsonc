@@ -1,0 +1,18 @@
+// The farm on Cloudflare. Deploy: npm run deploy:cloud
+{
+  "name": "farm",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  // More specific than the Chat Worker's route on the same host, so it wins. Without it Chat passes /farm to the Mac.
+  "routes": [{ "pattern": "chat.lazybutts.com/farm*", "zone_name": "lazybutts.com" }],
+  "assets": {
+    "directory": "dist",
+    "run_worker_first": ["/farm", "/farm/", "/farm/index.html", "/farm/api/*"]
+  },
+  "services": [{ "binding": "CHAT", "service": "chat" }],
+  "durable_objects": { "bindings": [{ "name": "FARM", "class_name": "Farm" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Farm"] }]
+}

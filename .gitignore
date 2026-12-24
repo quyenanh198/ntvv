@@ -5,3 +5,7 @@ node_modules
 .devdata
 artifacts/browser/
 artifacts/review*/
+cloud/dist
+cloud/pages.json
+.wrangler
+.dev.vars

@@ -36,6 +36,19 @@ Trình duyệt ── chat.lazybutts.com/farm/* ──► caddy ──(sablier �
 - **Scale-to-zero**: container ngủ khi 15 phút không ai chơi, caddy+sablier đánh thức khi
   có người mở. Client chỉ poll khi tab đang hiển thị để không giữ farm thức oan.
 
+## Trên Cloudflare
+
+Bản chạy ở `chat.lazybutts.com/farm` là Worker `farm` (thư mục `cloud/`), không cần Mac bật:
+
+- `server/src/core.js` là toàn bộ luật và API của server, dùng chung. `server/src/app.js` gắn nó vào Fastify trên Mac,
+  `cloud/worker.js` gắn vào `cloud/http.js` trong một Durable Object. Dữ liệu nằm trong SQLite của Durable Object đó.
+- Đăng nhập hỏi thẳng Worker `chat` qua service binding, cùng cookie như trên Mac.
+- Dữ liệu trên Mac và trên Cloudflare tách nhau, không đồng bộ.
+- Gỡ route `chat.lazybutts.com/farm*` trong dashboard là `/farm` quay về container trên Mac.
+
+`npm run test:cloud` chạy lại các test của server trên `cloud/http.js`. `npm run deploy:cloud` build rồi deploy, cần
+`CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID`.
+
 ## Upgrade candidate
 
 Upgrade candidate: [release notes](docs/release-notes.md), [readiness evidence and remaining gates](docs/release-readiness.md), [step-by-step roadmap](docs/full-upgrade-roadmap.md), and [operations](docs/operations.md).

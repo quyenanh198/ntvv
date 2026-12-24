@@ -28,6 +28,8 @@ jobs:
           for f in public/3d/*.js; do node --check "$f"; done
       - name: Run automated tests
         run: npm test
+      - name: Run the same tests on the Cloudflare router
+        run: npm run test:cloud
       - name: Install headless Chromium
         run: npx playwright install --with-deps --only-shell chromium
       - name: Check responsive 3D farm and menus

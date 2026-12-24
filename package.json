@@ -19,7 +19,10 @@
     "browser:smoke:2d": "node scripts/browser-smoke-2d.mjs",
     "e2e:3d": "node scripts/e2e-3d.mjs",
     "ui:audit:3d": "node scripts/ui-audit-3d.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "test:cloud": "node --import ./dev/cloud-hooks.mjs --test --test-skip-pattern=\"served from the same origin\"",
+    "build:cloud": "node cloud/build.mjs",
+    "deploy:cloud": "npm run build:cloud && npx wrangler@4 deploy -c cloud/wrangler.jsonc"
   },
   "dependencies": {
     "@fastify/compress": "^8.3.1",
