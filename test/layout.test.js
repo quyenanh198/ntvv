@@ -39,8 +39,8 @@ test('saved layouts round-trip; invalid or overlapping entries are dropped', () 
   const l = createLayout(null); l.place('block:0', 3); l.place('station:a');
   const again = createLayout(JSON.parse(JSON.stringify(l.toJSON())));
   assert.deepEqual(again.toJSON(), l.toJSON());
-  const bad = createLayout({ v: 1, items: { 'station:a': [0, 0, 1], 'station:b': [0, 0, 1], 'evil:x': [1, 1, 1], 'station:c': [9, 9, 1], 'block:1': [4, 0, 3] } });
-  assert.deepEqual([...bad.items.keys()], ['station:a'], 'only the first valid item survives');
+  const bad = createLayout({ v: 1, items: { 'station:a': [0, 1, 1], 'station:b': [0, 1, 1], 'station:d': [0, 0, 1], 'block:2': [1, 5, 3], 'evil:x': [1, 1, 1], 'station:c': [9, 9, 1], 'block:1': [4, 0, 3] } });
+  assert.deepEqual([...bad.items.keys()], ['station:a'], 'only the first valid item survives: no shared lot, no orchard, nothing across the picture edge');
   assert.equal(createLayout({ v: 2, items: {} }).items.size, 0);
 });
 

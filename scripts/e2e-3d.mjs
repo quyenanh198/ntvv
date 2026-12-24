@@ -57,7 +57,9 @@ await page.goto('http://127.0.0.1:8091/farm/?view=3d#debug');
 await page.waitForFunction(() => window.__farm && window.__farm.store.me, null, { timeout: 30000 });
 await wait(1500);
 await page.screenshot({ path: `${out}/e2e-1-loaded.png` });
-const pond = await page.evaluate(() => __farm.toScreen(5.8, 0.2, -6.2));
+await page.evaluate(() => { const { POND } = __farm.map; __farm.camTarget.set(POND.x, 0, POND.z); });
+await wait(400);
+const pond = await page.evaluate(() => { const { POND } = __farm.map; return __farm.toScreen(POND.x, 0.05, POND.z); });
 await page.mouse.click(pond.x, pond.y);
 await page.waitForFunction(() => !document.querySelector('#prodSheet').hidden && document.querySelector('#prodTitle').textContent === 'Ao cá');
 step('3D pond opens the fish sheet', true);
@@ -290,7 +292,7 @@ await page.waitForFunction(() => document.body.classList.contains('editing'), nu
 const moved = await page.evaluate(() => {
   const l = __farm.layout, key = [...l.items.keys()].find((k) => k.startsWith('station:'));
   const from = { ...l.at(key) }; let free = null;
-  for (let r = 0; r < 7 && !free; r += 1) for (let c = 0; c < 6 && !free; c += 1) if (!l.occupantAt(c, r)) free = { c, r };
+  for (let r = 0; r < 7 && !free; r += 1) for (let c = 0; c < 6 && !free; c += 1) if (__farm.map.isLand(c, r) && !l.occupantAt(c, r)) free = { c, r };
   __farm.editCell({ c: from.c, r: from.r }); __farm.editCell(free);
   return { key, free, now: { ...l.at(key) }, saved: !!localStorage.getItem('ntvv3d-layout-1') };
 });
