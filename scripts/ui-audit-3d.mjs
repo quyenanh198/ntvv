@@ -29,11 +29,11 @@ try {
     if (width === 390) {
       await page.evaluate(() => {
         __farm.store.visitors = [{ id: 2, name: 'Farmer 2' }]; __farm.syncGuest();
-        __farm.camTarget.set(-11, 0, 11); __farm.setZoom(0.9);
+        __farm.camTarget.set(1, 0, 18); __farm.setZoom(0.9);
       });
       await page.waitForTimeout(900);
-      assert.equal(await page.evaluate(() => __farm.guest.root.visible && __farm.guest.root.position.x > -18 && __farm.guest.tag.textContent === 'Farmer 2'), true, 'guest walks in from the road');
-      await page.evaluate(() => { __farm.guest.root.position.x = -9; });
+      assert.equal(await page.evaluate(() => __farm.guest.root.visible && __farm.guest.root.position.z < 36 && __farm.guest.tag.textContent === 'Farmer 2'), true, 'guest walks in from the road');
+      await page.evaluate(() => { __farm.guest.root.position.z = 21; });
       await page.waitForTimeout(250);
       await page.screenshot({ path: `${out}/visitor-road-390.png` });
       await page.evaluate(() => { __farm.store.visitors = []; __farm.syncGuest(); __farm.camTarget.set(2.5, 0, 4.2); __farm.setZoom(1); });
@@ -94,7 +94,7 @@ try {
       const dogStart = await page.evaluate(() => __farm.guardDogSprite.position.clone().toArray());
       await page.waitForTimeout(1200);
       assert.equal(await page.evaluate(start => __farm.guardDogSprite.position.distanceTo({ x: start[0], y: start[1], z: start[2] }) > 0.5, dogStart), true, 'guard dog patrols');
-      await page.evaluate(() => { __farm.camTarget.set(-19, 0, -13); __farm.setZoom(0.8); });
+      await page.evaluate(() => { __farm.camTarget.set(__farm.map.GALLERY.x, 0, __farm.map.GALLERY.z); __farm.setZoom(0.8); });
       await page.waitForTimeout(500);
       await page.screenshot({ path: `${out}/gallery-390.png` });
       await page.evaluate(() => __farm.camTarget.set(__farm.guardDogSprite.position.x, 0, __farm.guardDogSprite.position.z));
@@ -108,7 +108,7 @@ try {
         const ids = __farm.store.me.luxury.decor, sprites = ids.map(id => __farm.luxuryScene.get(id));
         return sprites.every((a, i) => sprites.slice(i + 1).every(b => a.position.distanceTo(b.position) > a.scale.x));
       }), true, 'decorations do not share space');
-      await page.evaluate(() => __farm.camTarget.set(-21, 0, -13));
+      await page.evaluate(() => __farm.camTarget.set(__farm.map.GALLERY.x, 0, __farm.map.GALLERY.z));
       await page.waitForTimeout(600);
       await page.screenshot({ path: `${out}/gallery-full-390.png` });
       assert.equal(await page.evaluate(() => [...__farm.luxuryScene.values()].every(sprite => {
@@ -222,7 +222,7 @@ try {
       await page.evaluate(() => {
         const animals = Object.keys(__farm.store.catalog.animals).map((kind, i) => ({ id: 1000 + i, kind, ready_at: Date.now() + 3600000, ready: false }));
         __farm.herd.sync({ ...__farm.store.me, animals });
-        __farm.camTarget.set(-21, 0, 7); __farm.setZoom(1.1);
+        __farm.camTarget.set(12.6, 0, -9); __farm.setZoom(1.1);
       });
       await page.waitForFunction(() => __farm.herd.ents.size === 15);
       for (const kind of ['ong', 'tam']) {
@@ -248,9 +248,10 @@ try {
       await page.screenshot({ path: `${out}/animal-pasture-1280.png` });
       assert.equal(await page.evaluate(() => ['cuu', 'heo'].every(kind => {
         const a = [...__farm.herd.ents.values()].find(e => e.a.serverKind === kind).a;
-        return a.g.position.x < -13.6 && Math.hypot(a.g.position.x - 5.3, a.g.position.z + 6.2) > 10;
+        const { POND } = __farm.map;
+        return Math.hypot(a.g.position.x - POND.x, a.g.position.z - POND.z) > 10;
       })), true, 'sheep and pigs stay clear of the fishing pond');
-      await page.evaluate(() => { __farm.camTarget.set(-16, 0, -6.6); __farm.setZoom(0.85); });
+      await page.evaluate(() => { __farm.camTarget.set(23.3, 0, 14.6); __farm.setZoom(0.85); });
       await page.waitForTimeout(350);
       await page.screenshot({ path: `${out}/animal-sheep-pen-1280.png` });
       await page.evaluate(() => __farm.camTarget.set(0, 0, 0));

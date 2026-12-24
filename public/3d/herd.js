@@ -1,14 +1,9 @@
 // The herd in the scene follows store.me.animals: how many of each kind the server says you own,
 // which are hungry (no feed yet) and which have a product ready. Nothing here changes any state.
-export const PASTURE = [-28.2, 3.8, -15, 10.0]; // west pasture for the kinds without a dedicated pen
-export const SHEEP_PEN = [-17.8, -8.8, -14.2, -4.8];
-export const PASTURE_FENCE = [[-14.2, 8.4], [-14.2, 3], [-29, 3], [-29, 10.8], [-14.2, 10.8], [-14.2, 10.6]];
-export const PASTURE_PATH = { w: 1.2, pts: [[-4.9, 9.5], [-14.5, 9.5], [-17, 9.5]] };
+import { PASTURE, POND_WATER, YARD } from './map.js';
 const CAP = { ga: 6, cuu: 3, heo: 3 }, DEFAULT_CAP = 2;
 // kind: [shape, body, accent, size, extras]
 const LOOK = {
-  bo: ['quad', 0xf4f1ea, 0x2b2b2b, 1.35, { patches: true, horns: 0xe8dcc0 }],
-  vit: ['bird', 0xf6f0d8, 0xf0a020, 0.85, {}],
   ong: ['static-hive'], cut: ['bird', 0xa8805a, 0xd9a050, 0.6, {}],
   ngong: ['bird', 0xffffff, 0xf08a20, 1.1, { neck: true }], tho: ['quad', 0xf6f6f6, 0xf3b9c4, 0.6, { ears: 0.35 }],
   gatay: ['bird', 0x6b4a2b, 0xd94a3a, 1.25, { fan: 0x3f2a1a }], de: ['quad', 0xe8e4dc, 0x8a8478, 0.9, { horns: 0x8a8478, beard: true }],
@@ -16,8 +11,11 @@ const LOOK = {
   alpaca: ['quad', 0xf2e6cf, 0x8a6a4a, 1.2, { neck: true, ears: 0.2 }], huou: ['quad', 0xb98457, 0x6b4423, 1.25, { antlers: true, tall: true }],
 };
 
+// kinds that have a drawing: [picture, width, speed, where they live]
+const DRAWN = { ga: ['hen', 1.05, 1.1, YARD], bo: ['cow', 2.2, 0.5, YARD], cuu: ['sheep', 1.6, 0.7, YARD], heo: ['pig', 1.6, 0.6, PASTURE], vit: ['duck', 1.6, 0.5, POND_WATER] };
+
 export function createHerd(c) {
-  const { THREE, scene, mesh, box, animals, hitTargets, bakeVC, makeHen, makeSheep, makePig, rand, easeOutBack, itemSprite, cat } = c;
+  const { THREE, scene, mesh, box, animals, hitTargets, bakeVC, actor, rand, easeOutBack, itemSprite, cat } = c;
   const ents = new Map(); // server animal id -> { a, base scale }
   const textures = new Map();
   const iconTexture = id => {
@@ -93,29 +91,37 @@ export function createHerd(c) {
     m.visible = false; return m;
   };
 
+  // of some random spots in an area, the one farthest from the animals already there
+  function roomiest([x0, z0, x1, z1]) {
+    let spot = [x0, z0], best = -1;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const x = rand(x0, x1), z = rand(z0, z1), gap = Math.min(Infinity, ...animals.map(a => Math.hypot(x - a.g.position.x, z - a.g.position.z)));
+      if (gap > best) { spot = [x, z]; best = gap; }
+    }
+    return spot;
+  }
+
   function spawn(kind, index) {
     let a;
-    const look = LOOK[kind];
-    if (kind === 'ga') { a = makeHen(rand(-11, -7), rand(4.4, 7), index % 2 === 1); }
-    else if (kind === 'cuu') { makeSheep(rand(SHEEP_PEN[0], SHEEP_PEN[2]), rand(SHEEP_PEN[1], SHEEP_PEN[3])); a = animals[animals.length - 1]; }
-    else if (kind === 'heo') { makePig(rand(SHEEP_PEN[0], SHEEP_PEN[2]), rand(SHEEP_PEN[1], SHEEP_PEN[3])); a = animals[animals.length - 1]; }
+    const look = LOOK[kind], drawn = DRAWN[kind];
+    if (drawn) {
+      const [name, width, speed, area] = drawn, g = new THREE.Group(), head = new THREE.Group(), [x, z] = roomiest(area);
+      g.position.set(x, 0, z); g.rotation.y = rand(-3, 3); g.add(head); scene.add(g);
+      const sprite = actor(name, width * (index % 2 ? 1 : 0.92), g);
+      a = { g, head, sprite, kind: kind === 'ga' || kind === 'vit' ? 'hen' : 'sheep', speed, area, tx: x, tz: z, wait: rand(0, 3), peck: 0, hop: 0, vy: 0 };
+      g.userData.animal = a; animals.push(a);
+    }
     else {
       const built = look[0] === 'quad' ? quad(kind, look) : look[0] === 'bird' ? bird(kind, look) : staticProp(kind);
-      const [x0, z0, x1, z1] = PASTURE, still = look[0].startsWith('static');
-      const occupied = animals.filter(a => a.serverKind && a.g.position.x >= x0 && a.g.position.x <= x1);
-      let x = x0, z = z0, best = -1;
-      for (let attempt = 0; attempt < 40; attempt++) {
-        const px = rand(x0, x1), pz = rand(z0, z1);
-        const gap = Math.min(Infinity, ...occupied.map(a => Math.hypot(px - a.g.position.x, pz - a.g.position.z)));
-        if (gap > best) { x = px; z = pz; best = gap; }
-      }
+      const still = look[0].startsWith('static'), [x, z] = roomiest(PASTURE);
       built.g.position.set(x, 0, z); scene.add(built.g);
       a = { g: built.g, head: built.head, movers: built.movers, kind: still ? 'prop' : (look[0] === 'bird' ? 'hen' : 'sheep'), speed: still ? 0 : look[0] === 'bird' ? 0.9 : 0.6, area: still ? null : PASTURE, tx: x, tz: z, wait: rand(0, 3), peck: 0, hop: 0, vy: 0 };
       built.g.userData.animal = a; animals.push(a);
     }
-    hitTargets.push(a.g); bakeVC(a.head); bakeVC(a.g, [a.head, ...(a.movers || [])]);
+    hitTargets.push(a.g);
+    if (!drawn) { bakeVC(a.head); bakeVC(a.g, [a.head, ...(a.movers || [])]); }
     a.serverKind = kind;
-    a.flag = marker(); a.flagY = kind === 'ga' || look?.[0] === 'bird' ? 1.3 : kind === 'cuu' || kind === 'heo' ? 1.55 : 1.75;
+    a.flag = marker(); a.flagY = drawn ? drawn[1] * 1.35 + 0.35 : look[0] === 'bird' ? 1.3 : 1.75;
     a.flag.position.y = a.flagY; a.g.add(a.flag);
     a.g.userData.animal = a; return a;
   }
@@ -138,6 +144,11 @@ export function createHerd(c) {
     for (const e of ents.values()) {
       const a = e.a;
       if (a.grow < 1) { a.grow = Math.min(1, a.grow + dt * 1.6); a.g.scale.copy(e.base).multiplyScalar(Math.max(0.01, easeOutBack(a.grow))); }
+      if (a.sprite) { // a drawing always faces the camera; it only turns left or right, and dips when it eats
+        const turn = a.g.rotation.y; a.sprite.rotation.y = -turn;
+        if (Math.abs(Math.sin(turn)) > 0.15) a.facing = Math.sin(turn) > 0 ? -1 : 1;
+        a.sprite.scale.set(a.facing || 1, 1 - (a.peck > 0 ? Math.abs(Math.sin(a.peck * 9)) * 0.1 : 0), 1);
+      }
       a.head.rotation.x += ((a.status === 'hungry' ? 0.55 + Math.sin(time * 2 + a.tx) * 0.05 : 0) - a.head.rotation.x) * Math.min(1, dt * 5);
       a.movers?.forEach((m, i) => {
         if (a.serverKind === 'ong') { const angle = time * 2 + i * 2.1; m.position.set(Math.cos(angle) * 0.65, 0.65 + Math.sin(time * 4 + i) * 0.15, Math.sin(angle) * 0.5); m.rotation.y = -angle; }
