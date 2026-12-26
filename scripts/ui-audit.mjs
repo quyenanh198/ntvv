@@ -117,11 +117,12 @@ async function sheets(page, width) {
   assert.equal(await page.locator('#prodTitle').textContent(), 'Chế biến');
   if (width === 390) {
     await page.evaluate(() => { __farm.store.me.level = 100; __farm.openProd('machines', 'xuongcaocap'); });
-    await settle(page, '#prodSheet'); await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(() => {
+    await settle(page, '#prodSheet');
+    // it scrolls into view with the next frame, which can take long without a GPU
+    await page.waitForFunction(() => {
       const row = document.querySelector('#prodTabs').getBoundingClientRect(), tab = document.querySelector('#prodTabs [aria-selected="true"]').getBoundingClientRect();
       return tab.left >= row.left && tab.right <= row.right && tab.height >= 44;
-    }), true, 'the selected workshop tab is fully visible on a phone');
+    }, null, { timeout: 15000 });
     await page.evaluate(() => { __farm.store.me.level = 1; });
   }
   await page.click('#prodClose');
