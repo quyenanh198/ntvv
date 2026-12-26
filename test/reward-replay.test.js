@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { DAILY_QUESTS, GOLD_MULT } from '../server/src/game.js';
 
 test('daily, star and festival rewards replay once after a lost response', async () => {

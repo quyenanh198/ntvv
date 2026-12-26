@@ -1,3 +1,5 @@
+import { moveIntoFarms } from './farm/store.js';
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS farmers (
   user_id INTEGER PRIMARY KEY,          -- id user bên Chat
@@ -17,22 +19,17 @@ CREATE TABLE IF NOT EXISTS farmers (
   day2_return_at INTEGER NOT NULL DEFAULT 0
 );
 
-CREATE TABLE IF NOT EXISTS plots (
-  owner_id INTEGER NOT NULL,
-  idx INTEGER NOT NULL,
-  crop TEXT NOT NULL,
-  planted_at INTEGER NOT NULL,
-  ready_at INTEGER NOT NULL,
-  watered INTEGER NOT NULL DEFAULT 0,   -- "Tươi tốt" khi thu
-  PRIMARY KEY (owner_id, idx)
+-- One row per farm: everything on it as one JSON document, described in farm/store.js.
+CREATE TABLE IF NOT EXISTS farms (
+  owner_id INTEGER PRIMARY KEY,
+  doc TEXT NOT NULL
 );
+-- What the village shares, one JSON value per key: 'market' { item: { sat, at } }.
+CREATE TABLE IF NOT EXISTS village (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+) WITHOUT ROWID;
 
-CREATE TABLE IF NOT EXISTS inventory (
-  owner_id INTEGER NOT NULL,
-  item TEXT NOT NULL,
-  qty INTEGER NOT NULL,
-  PRIMARY KEY (owner_id, item)
-);
 
 CREATE TABLE IF NOT EXISTS economy_sales (
   day TEXT NOT NULL,
@@ -44,21 +41,7 @@ CREATE TABLE IF NOT EXISTS economy_sales (
   PRIMARY KEY (day, channel, category)
 );
 
-CREATE TABLE IF NOT EXISTS animals (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  owner_id INTEGER NOT NULL,
-  kind TEXT NOT NULL,                   -- 'ga'
-  ready_at INTEGER                      -- NULL = đói, chưa cho ăn
-);
-CREATE INDEX IF NOT EXISTS idx_animals_owner ON animals(owner_id);
 
-CREATE TABLE IF NOT EXISTS machines (
-  owner_id INTEGER NOT NULL,
-  kind TEXT NOT NULL,                   -- 'coixay'
-  recipe TEXT,
-  ready_at INTEGER,
-  PRIMARY KEY (owner_id, kind)
-);
 
 CREATE TABLE IF NOT EXISTS orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -81,16 +64,6 @@ CREATE TABLE IF NOT EXISTS daily (
   PRIMARY KEY (owner_id, day)
 );
 
--- Dấu vết tưới/hái ké theo TỪNG VỤ — mỗi người 1 lần/ô/vụ.
-CREATE TABLE IF NOT EXISTS plot_actions (
-  owner_id INTEGER NOT NULL,
-  idx INTEGER NOT NULL,
-  planted_at INTEGER NOT NULL,
-  helper_id INTEGER NOT NULL,
-  action TEXT NOT NULL,                 -- 'water' | 'poach'
-  at INTEGER NOT NULL,
-  PRIMARY KEY (owner_id, idx, planted_at, helper_id, action)
-);
 
 CREATE TABLE IF NOT EXISTS star_claims (
   owner_id INTEGER NOT NULL,
@@ -106,16 +79,6 @@ CREATE TABLE IF NOT EXISTS festival (
   PRIMARY KEY (owner_id, cycle)
 );
 
--- Level chuyển từ thế giới v1 (farm.sqlite3): xp v2 tối thiểu theo level cũ.
-CREATE TABLE IF NOT EXISTS machine_jobs (
-  owner_id INTEGER NOT NULL,
-  kind TEXT NOT NULL,
-  recipe TEXT NOT NULL,
-  ready_at INTEGER NOT NULL,
-  queue_count INTEGER NOT NULL DEFAULT 1,
-  poached INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (owner_id, kind, recipe)
-);
 CREATE TABLE IF NOT EXISTS fish_batches (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   owner_id INTEGER NOT NULL,
@@ -169,15 +132,6 @@ CREATE TABLE IF NOT EXISTS debts (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS debts_debtor ON debts (debtor_id, at);
-CREATE TABLE IF NOT EXISTS thefts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  owner_id INTEGER NOT NULL,
-  thief_id INTEGER NOT NULL,
-  item TEXT NOT NULL,
-  qty INTEGER NOT NULL,
-  at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS thefts_owner_at ON thefts (owner_id, at);
 CREATE TABLE IF NOT EXISTS luxury (
   owner_id INTEGER NOT NULL,
   item TEXT NOT NULL,
@@ -198,11 +152,6 @@ CREATE TABLE IF NOT EXISTS lottery_draws (
   tickets INTEGER NOT NULL,
   at INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS market_sat (
-  item TEXT PRIMARY KEY,
-  sat REAL NOT NULL DEFAULT 0,
-  at INTEGER NOT NULL
-);
 CREATE TABLE IF NOT EXISTS legacy_levels (
   user_id INTEGER PRIMARY KEY,
   xp INTEGER NOT NULL
@@ -213,7 +162,7 @@ CREATE TABLE IF NOT EXISTS events (
   at INTEGER NOT NULL,
   text TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_events_at ON events(at DESC);
+DROP INDEX IF EXISTS idx_events_at; -- news is read by id; the index only doubled the rows written
 
 CREATE TABLE IF NOT EXISTS mutation_results (
   owner_id INTEGER NOT NULL,
@@ -226,12 +175,6 @@ CREATE TABLE IF NOT EXISTS mutation_results (
 );
 CREATE INDEX IF NOT EXISTS idx_mutation_results_created ON mutation_results(created_at);
 
-CREATE TABLE IF NOT EXISTS collection_discoveries (
-  owner_id INTEGER NOT NULL,
-  item TEXT NOT NULL,
-  first_at INTEGER NOT NULL,
-  PRIMARY KEY (owner_id, item)
-);
 CREATE TABLE IF NOT EXISTS collection_claims (
   owner_id INTEGER NOT NULL,
   collection_id TEXT NOT NULL,
@@ -285,28 +228,6 @@ export function migrate(db) {
   if (!cols.includes('away_report_json')) db.exec('ALTER TABLE farmers ADD COLUMN away_report_json TEXT');
   // Hỗ trợ theo trần làng: coi vàng tặng trước đây là đã hỗ trợ (tránh trả trùng).
   db.exec('UPDATE farmers SET support_paid = gift_gold WHERE support_paid = 0 AND gift_gold > 0');
-  const mcols = db.prepare('PRAGMA table_info(machines)').all().map((c) => c.name);
-  if (!mcols.includes('poached')) {
-    db.exec('ALTER TABLE machines ADD COLUMN poached INTEGER NOT NULL DEFAULT 0');
-    mcols.push('poached');
-  }
-  if (!mcols.includes('queue_count')) {
-    db.exec('ALTER TABLE machines ADD COLUMN queue_count INTEGER NOT NULL DEFAULT 1');
-    mcols.push('queue_count');
-  }
-  // Mỗi máy chạy nhiều món song song: chuyển mẻ đang chạy từ machines (1 món/máy)
-  // sang machine_jobs (1 dòng/món). Idempotent — machines được dọn sau khi chuyển.
-  if (mcols.includes('recipe')) {
-    db.exec(`INSERT OR IGNORE INTO machine_jobs (owner_id, kind, recipe, ready_at, queue_count, poached)
-      SELECT owner_id, kind, recipe, ready_at, COALESCE(queue_count, 1), COALESCE(poached, 0) FROM machines WHERE recipe IS NOT NULL AND ready_at IS NOT NULL`);
-    db.exec('UPDATE machines SET recipe = NULL, ready_at = NULL WHERE recipe IS NOT NULL');
-  }
-  const pcols = db.prepare('PRAGMA table_info(plots)').all().map((c) => c.name);
-  if (!pcols.includes('poached')) db.exec('ALTER TABLE plots ADD COLUMN poached INTEGER NOT NULL DEFAULT 0');
-  if (!pcols.includes('tree')) db.exec('ALTER TABLE plots ADD COLUMN tree INTEGER NOT NULL DEFAULT 0');
-  if (!pcols.includes('tree_at')) db.exec('ALTER TABLE plots ADD COLUMN tree_at INTEGER');
-  if (!pcols.includes('fruit_stock')) db.exec('ALTER TABLE plots ADD COLUMN fruit_stock INTEGER NOT NULL DEFAULT 0');
-  // Cây trồng trước khi có tuổi thọ: tính tuổi từ lúc nâng cấp.
-  db.prepare('UPDATE plots SET tree_at = ? WHERE tree = 1 AND tree_at IS NULL').run(Date.now());
+  moveIntoFarms(db);
   })();
 }

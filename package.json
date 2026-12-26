@@ -16,9 +16,9 @@
     "balance:report": "node scripts/balance-report.mjs --write",
     "balance:progression": "node scripts/progression-report.mjs --write",
     "browser:smoke": "node scripts/browser-smoke.mjs",
-    "browser:smoke:2d": "node scripts/browser-smoke-2d.mjs",
-    "e2e:3d": "node scripts/e2e-3d.mjs",
-    "ui:audit:3d": "node scripts/ui-audit-3d.mjs",
+    "art:scene": "node scripts/bake-scene.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "ui:audit": "node scripts/ui-audit.mjs",
     "test": "node --test",
     "test:cloud": "node --import ./dev/cloud-hooks.mjs --test --test-skip-pattern=\"served from the same origin\"",
     "build:cloud": "node cloud/build.mjs",
@@ -28,8 +28,7 @@
     "@fastify/compress": "^8.3.1",
     "@fastify/static": "^10.1.3",
     "better-sqlite3": "^13.0.3",
-    "fastify": "^5.12.1",
-    "three": "0.149.0"
+    "fastify": "^5.12.1"
   },
   "allowScripts": {
     "better-sqlite3@13.0.3": true

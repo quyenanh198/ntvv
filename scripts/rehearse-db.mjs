@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import Database from 'better-sqlite3';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { farmTables, openDb } from '../dev/farm-tables.js';
 
 const [dataDirArg, backupArg] = process.argv.slice(2);
 if (!dataDirArg || !backupArg) {
@@ -30,7 +30,8 @@ let probeFarmer;
 try {
   if (backup.prepare('PRAGMA integrity_check').pluck().get() !== 'ok') throw new Error('Backup integrity check failed');
   const existing = new Set(backup.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
-  before = Object.fromEntries(['farmers', 'plots', 'inventory', 'animals'].filter((table) => existing.has(table)).map((table) => [
+  if (existing.has('farms')) farmTables(backup);
+  before = Object.fromEntries(['farmers', 'plots', 'inventory', 'animals'].filter((table) => existing.has(table) || existing.has('farms')).map((table) => [
     table, backup.prepare(`SELECT COUNT(*) FROM ${table}`).pluck().get(),
   ]));
   probeFarmer = existing.has('farmers') ? backup.prepare('SELECT user_id, name FROM farmers ORDER BY user_id LIMIT 1').get() : undefined;

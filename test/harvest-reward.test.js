@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { CANSA, CROPS, HARVEST_YIELD, TREES, WATER_FRESH_EXP } from '../server/src/game.js';
 
 test('harvest reward reports exact transactional crop, tree and risky gains and replays unchanged', async () => {

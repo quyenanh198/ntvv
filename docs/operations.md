@@ -71,6 +71,14 @@ The command uses SQLite's online backup API, checks the backup's integrity, rest
 
 For restore, stop the farm service first. Preserve the current `farm2.sqlite3` and its `-wal`/`-shm` files as an incident snapshot, then place the verified backup at the configured data directory as `farm2.sqlite3`. Start the service and check `PRAGMA integrity_check`, a farmer state request, and the operational metrics. Rehearse this sequence on staging before relying on it in production. Code rollback must use a version compatible with the restored schema.
 
+### One row per farm (December 2026)
+
+On its first start, this version builds one document per farm in `farms` from the tables that held one row per plot, animal, item, job, discovery and theft. The old tables stay, renamed to `old_<name>`, and nothing writes to them again. It runs in the same transaction as the other migrations, so a failure leaves the database as it was.
+
+**Rolling the code back needs a step.** Earlier code does not know `farms`: it would create empty tables and show every farm as empty. Before starting it, drop those empty tables if they exist and rename each `old_<name>` back to `<name>`. Everything players did on their fields, animals, stock and workshops after the upgrade is then lost, while gold and XP stay. Take a backup first. On Cloudflare the data lives in a Durable Object, and this repository has no backup of it.
+
+`test/db-migration.test.js` and `test/db-rehearsal.test.js` cover the conversion with made-up farms. It has not been rehearsed on a copy of the live Cloudflare data; the database on the Mac was empty when checked on 2026-12-26.
+
 ### Production-copy rehearsal record (2026-10-23)
 
 Run on the Mac mini hub against a copy of the live data, taken while the farm container was asleep (stopped by Sablier), so the copy is consistent: `farm2.sqlite3` with its `-wal` and `-shm` files, checksum-matched to the live file. The live database was never opened.

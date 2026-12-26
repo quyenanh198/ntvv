@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import Database from 'better-sqlite3';
-import { openDb } from '../server/src/db.js';
+import { farmTables, openDb } from '../dev/farm-tables.js';
 
 test('backup rehearsal restores a copy and serves an existing farmer', () => {
   const root = mkdtempSync(join(tmpdir(), 'ntvv-restore-test-'));
@@ -26,7 +26,7 @@ test('backup rehearsal restores a copy and serves an existing farmer', () => {
     assert.equal(output.preservedRows.farmers, 1);
     assert.equal(output.preservedRows.inventory, 1);
     assert.deepEqual(readFileSync(sourcePath), original);
-    const backup = new Database(backupPath, { readonly: true, fileMustExist: true });
+    const backup = farmTables(new Database(backupPath, { readonly: true, fileMustExist: true }));
     assert.equal(backup.prepare("SELECT qty FROM inventory WHERE owner_id = 1 AND item = 'luami'").get().qty, 7);
     backup.close();
     assert.throws(() => execFileSync(process.execPath, [command, dataDir, backupPath], { stdio: 'ignore' }));

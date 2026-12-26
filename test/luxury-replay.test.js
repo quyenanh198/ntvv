@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { LUXURY } from '../server/src/game.js';
 
 test('luxury purchases and equipment replay without moving gold or reverting a later choice', async () => {

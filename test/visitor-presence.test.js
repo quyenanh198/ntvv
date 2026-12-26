@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 test('farm visits appear briefly in the owner state and expire without a heartbeat', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-visitors-'));

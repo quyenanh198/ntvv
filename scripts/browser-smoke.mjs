@@ -5,29 +5,29 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { chromium, firefox, webkit } from 'playwright';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 const engineName = process.env.NTVV_BROWSER || 'chromium';
 const engine = { chromium, firefox, webkit }[engineName];
 if (!engine) throw new Error('NTVV_BROWSER must be chromium, firefox or webkit');
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
-const out = resolve('artifacts/browser-3d', engineName);
+const out = resolve('artifacts/browser', engineName);
 mkdirSync(out, { recursive: true });
-const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-browser-3d-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-browser-'));
 const db = openDb(dataDir);
 const app = buildApp({ db, logger: false, config: { dataDir, fast: false, mockChatUser: { id: 1, username: 'smoke', display_name: 'Smoke Farmer' } } });
 let browser;
 try {
   const address = await app.listen({ port: 0, host: '127.0.0.1' });
-  browser = await engine.launch(engineName === 'chromium' ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {});
+  browser = await engine.launch(engineName === 'chromium' ? { channel: process.env.NTVV_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {});
   for (const width of [320, 390, 768, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 844 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${address}/farm/#debug`);
-    const webgl = await page.evaluate(() => !!(document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl')));
-    if (!webgl) {
-      await page.locator('#bootMsg a[href="?view=2d"]').waitFor();
+    const webgl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+    if (!webgl) { // nothing can be drawn: the page says what the player can do about it
+      await page.locator('#bootMsg:has-text("WebGL 2")').waitFor();
       assert.equal(await page.locator('#bootTitle').isVisible(), true);
       await page.screenshot({ path: join(out, `fallback-${width}.png`) });
       console.log(`${engineName} ${width}px: WebGL fallback passed`);
@@ -96,8 +96,8 @@ try {
     const resources = await page.evaluate(() => performance.getEntriesByType('resource').filter(e => new URL(e.name).origin === location.origin && !e.name.endsWith('/farm/axe.min.js')).map(e => ({ path: new URL(e.name).pathname, transfer: e.transferSize, encoded: e.encodedBodySize })));
     writeFileSync(join(out, `transfer-${width}.json`), `${JSON.stringify(resources, null, 2)}\n`);
     const transfer = resources.reduce((sum, e) => sum + e.transfer, 0);
-    if (width === 320) assert.ok(transfer <= 1_000_000, `3D first-load transfer exceeds 1.0 MB: ${transfer}`);
-    console.log(`${engineName} ${width}px: 3D farm, menu and layout passed; ${transfer} transfer bytes`);
+    if (width === 320) assert.ok(transfer <= 1_500_000, `first-load transfer exceeds 1.5 MB: ${transfer}`);
+    console.log(`${engineName} ${width}px: farm, menu and layout passed; ${transfer} transfer bytes`);
     await page.close();
   }
 } finally {

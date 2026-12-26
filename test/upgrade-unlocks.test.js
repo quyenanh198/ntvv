@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { ANIMALS, BARN_UPGRADE_GOLD, MACHINES, MACHINE_UPGRADE_GOLD, xpNeedFor } from '../server/src/game.js';
 
 test('machine and barn upgrades enforce catalog unlocks before spending', async () => {

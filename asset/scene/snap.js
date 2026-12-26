@@ -1,0 +1,9 @@
+// Pulls each hand-drawn outline onto the strongest colour edge nearby (a closed path found by dynamic programming).
+function snapOutlines(objects, px, W, H) {
+  const at = (x, y, k) => { x = Math.max(0, Math.min(W - 1, x | 0)); y = Math.max(0, Math.min(H - 1, y | 0)); return px[(y * W + x) * 4 + k]; };
+  for (const o of objects) { if (!o.snap) continue; const R = o.snap, P = o.p, n = P.length, Q = []; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], k = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.5)); for (let j = 0; j < k; j++) Q.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]); }
+    const m = Q.length, K = 2 * R + 1, N = Q.map((q, i) => { const a = Q[(i + m - 2) % m], b = Q[(i + 2) % m], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; });
+    const E = Q.map((q, i) => { const e = []; for (let k = -R; k <= R; k++) { const x = q[0] + N[i][0] * k, y = q[1] + N[i][1] * k; let d = 0; for (let c = 0; c < 3; c++) { let u = 0, v = 0; for (const s of [1, 2, 3]) { u += at(x + N[i][0] * s, y + N[i][1] * s, c); v += at(x - N[i][0] * s, y - N[i][1] * s, c); } d += Math.abs(u - v) / 3; } e.push(-d + Math.abs(k) * 5); } return e; });
+    let c = E[0].slice(); const back = []; for (let i = 1; i < m; i++) { const d = [], b = []; for (let k = 0; k < K; k++) { let best = 1e9, w = k; for (let j = Math.max(0, k - 1); j <= Math.min(K - 1, k + 1); j++) { const v = c[j] + Math.abs(j - k) * 14; if (v < best) { best = v; w = j; } } d.push(best + E[i][k]); b.push(w); } c = d; back.push(b); }
+    let k = c.indexOf(Math.min(...c)); const off = Array(m); off[m - 1] = k; for (let i = m - 2; i >= 0; i--) { k = back[i][k]; off[i] = k; } o.p = Q.map((q, i) => [q[0] + N[i][0] * (off[i] - R), q[1] + N[i][1] * (off[i] - R)]); }
+}

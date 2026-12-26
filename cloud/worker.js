@@ -22,7 +22,6 @@ export class Farm extends DurableObject {
         fetch: (url, options) => env.CHAT.fetch(url, options),
         internalSecret: env.FARM_INTERNAL_SECRET || null,
         fast: env.FARM_FAST === '1',
-        defaultView: env.FARM_DEFAULT_VIEW === '2d' ? '2d' : '3d',
       },
     });
   }

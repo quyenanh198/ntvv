@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 test('sales and purchases are atomic and replay safely with the same request key', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-sale-'));

@@ -1,10 +1,27 @@
 # Mobile startup transfer baseline
 
-## 3D client sample
+## The painted scene (December 2026)
 
-The 3D browser smoke check opens the default `/farm/` route at 320, 390, 768, and 1280px and saves per-resource transfer data in `artifacts/browser-3d/`. With `@fastify/compress` serving static assets, a fresh local Chromium 320px sample transferred 512,171 B through the first menu open; the Three.js module accounted for 252,890 B. CI now enforces the 1.0 MB compressed first-load budget. This is a local-server sample; a deployed response and slow-network timing check remain release tasks. The 2D baseline below remains relevant while the classic fallback is available.
+`npm run browser:smoke` opens `/farm/` at 320, 390, 768, and 1280px and saves per-resource transfer data in `artifacts/browser/`. A fresh local Chromium sample transferred 1,471,778 B through the first menu open. The painting and its data pictures account for about 1.1 MB of that (`farm.webp` alone is 418,608 B); there is no library. CI enforces a 1.5 MB budget, up from 1.0 MB for the three.js client, which moved 512,171 B: the painting costs about 1 MB more on the first visit. Pictures are cached for a day on Cloudflare and the client for as long as its version lives.
 
-The classic-client Chromium smoke check (`npm run browser:smoke:2d`) opens a fresh level-1 farm at 320px, waits for the first plot and the page load event, then records same-origin Performance Resource Timing entries. Its JSON and screenshots are saved as a CI artifact. The sample includes HTTP transfer overhead and only resources loaded before that observation point; external fonts and later gameplay assets are excluded.
+On a Mac with a GPU, a rich farm at 1280×800 held 60 frames per second with about 0.4 ms of script per frame. This is a desktop sample; a physical phone still needs measuring.
+
+## Rows read and written
+
+Cloudflare's free plan counts database rows. Since a farm is one row (`server/src/farm/store.js`), an action on the whole farm costs about the same as one on a single plot. `test/query-budget.test.js` enforces the limits.
+
+| Action | Rows read | Rows written |
+| --- | ---: | ---: |
+| Refresh of the page (every 20 s) | 42 | 0 |
+| Harvest everything | 47 | 11 (was 2,130) |
+| Plant everything | 45 | 10 |
+| Poach everything, with a guard dog | 52 | 15 |
+
+## Earlier clients (historical)
+
+The sections below describe the first HTML client, removed in December 2026.
+
+The classic-client Chromium smoke check opened a fresh level-1 farm at 320px, waits for the first plot and the page load event, then records same-origin Performance Resource Timing entries. Its JSON and screenshots are saved as a CI artifact. The sample includes HTTP transfer overhead and only resources loaded before that observation point; external fonts and later gameplay assets are excluded.
 
 | Branch revision | Local transfer | Image transfer | Local requests | Images |
 | --- | ---: | ---: | ---: | ---: |

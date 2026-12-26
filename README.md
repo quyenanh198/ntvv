@@ -36,14 +36,32 @@ Trình duyệt ── chat.lazybutts.com/farm/* ──► caddy ──(sablier �
 - **Scale-to-zero**: container ngủ khi 15 phút không ai chơi, caddy+sablier đánh thức khi
   có người mở. Client chỉ poll khi tab đang hiển thị để không giữ farm thức oan.
 
+## Client
+
+`public/game/` là ES module thuần, không bước build, không thư viện. Cảnh là một bức tranh (`asset/scene/map.webp`) được
+WebGL 2 chiếu sáng lại: bóng nắng, độ sâu, nước chảy, cỏ cây lay. Máy ảnh chỉ kéo và thu phóng.
+
+- `scene.js`, `shaders.js`: vẽ tranh, bóng đổ và nước. `pictures.js`: gom mọi hình rời vào một texture.
+- `stage.js`: đặt đồ vật theo toạ độ của trang trại; `map.js`: đổi toạ độ sang điểm trên tranh.
+- `field.js` ruộng, `herd.js` vật nuôi (chân cắt từ hình và xoay ở hông, thân không nhún), `stations.js` xưởng, `life.js`
+  nông dân, khách, xe trâu, chó canh, vịt.
+- `main.js`, `sheets.js`, `store.js`, `net.js`: thao tác, bảng, trạng thái từ server.
+
+Sửa tranh hoặc `asset/scene/shapes.js` thì chạy `npm run art:scene` để tính lại độ sâu, dòng nước và nền phía sau đồ vật
+(`public/assets/scene/`).
+
 ## Trên Cloudflare
 
 Bản chạy ở `chat.lazybutts.com/farm` là Worker `farm` (thư mục `cloud/`), không cần Mac bật:
 
-- `server/src/core.js` là toàn bộ luật và API của server, dùng chung. `server/src/app.js` gắn nó vào Fastify trên Mac,
+- `server/src/core.js` ghép luật và API của server từ các phần trong `server/src/farm/`, dùng chung. `server/src/app.js`
+  gắn nó vào Fastify trên Mac,
   `cloud/worker.js` gắn vào `cloud/http.js` trong một Durable Object. Dữ liệu nằm trong SQLite của Durable Object đó.
 - Đăng nhập hỏi thẳng Worker `chat` qua service binding, cùng cookie như trên Mac.
 - Dữ liệu trên Mac và trên Cloudflare tách nhau, không đồng bộ.
+- Gói free cho 5 triệu dòng đọc và 100.000 dòng ghi mỗi ngày, mọi người chơi dùng chung. Đọc và ghi theo tổng, đừng lặp
+  theo từng ô hay từng con vật (`test/query-budget.test.js` canh việc này).
+- Client nằm trong thư mục mang phiên bản (`game-<phiên bản>/`) nên trình duyệt giữ được lâu. Ảnh giữ một ngày.
 - Gỡ route `chat.lazybutts.com/farm*` trong dashboard là `/farm` quay về container trên Mac.
 
 `npm run test:cloud` chạy lại các test của server trên `cloud/http.js`. `npm run deploy:cloud` build rồi deploy, cần

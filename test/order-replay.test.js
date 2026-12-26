@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { CROPS, ORDER_BOARD_REFRESH_MS, xpNeedFor } from '../server/src/game.js';
 
 test('a refreshed order board includes one crop order fillable before refresh', async () => {

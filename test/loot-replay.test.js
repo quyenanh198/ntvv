@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 test('barn and machine theft replay rewards and dog fines exactly once', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-loot-replay-'));

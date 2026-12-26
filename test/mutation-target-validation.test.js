@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { MAX_PLOTS } from '../server/src/game.js';
 
 test('malformed mutation targets are rejected before farmer state changes', async () => {
@@ -36,8 +36,8 @@ test('malformed mutation targets are rejected before farmer state changes', asyn
       .run(now).lastInsertRowid);
     db.prepare("INSERT INTO inventory (owner_id, item, qty) VALUES (1, 'luami', 10)").run();
     db.prepare('UPDATE festival SET counters_json = ? WHERE owner_id = 1').run(JSON.stringify({ harvest: 50 }));
-    const tables = ['farmers', 'plots', 'inventory', 'orders', 'animals', 'machine_jobs', 'fish_batches',
-      'mutation_results', 'plot_actions', 'gold_requests', 'wants', 'luxury', 'festival'];
+    const tables = ['farmers', 'farms', 'orders', 'fish_batches',
+      'mutation_results', 'gold_requests', 'wants', 'luxury', 'festival'];
     const snapshot = () => Object.fromEntries(tables.map((table) => [table, db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()]));
     const before = snapshot();
     const reject = async (route, payload, error = 'bad_request') => {

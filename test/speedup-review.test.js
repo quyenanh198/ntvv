@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { xpNeedFor } from '../server/src/game.js';
 
 test('reviewed speedups reject stale state and insufficient gems without spending', async () => {
