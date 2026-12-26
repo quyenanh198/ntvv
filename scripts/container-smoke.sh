@@ -38,7 +38,8 @@ check_endpoints() {
   test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'x-farm-secret: wrong' "$base/internal/farm/funnel")" = 403
   test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'x-farm-secret: wrong' "$base/internal/farm/economy")" = 403
   curl --fail --silent "$base/farm/" >/dev/null
-  curl --fail --silent "$base/farm/assets/scene-v3/fishing_pond_v3.png" >/dev/null
+  curl --fail --silent "$base/farm/game/main.js" >/dev/null
+  curl --fail --silent "$base/farm/assets/scene/farm.webp" >/dev/null
 }
 
 wait_for_health
