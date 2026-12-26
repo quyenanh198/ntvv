@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { ANIMALS } from '../server/src/game.js';
 
 test('returning-owner action settles accumulated animal cycles in bounded batches', async () => {
@@ -12,7 +12,7 @@ test('returning-owner action settles accumulated animal cycles in bounded batche
   const qty = (item) => db.prepare('SELECT qty FROM inventory WHERE owner_id = 1 AND item = ?').get(item)?.qty || 0;
   try {
     assert.equal((await state()).statusCode, 200);
-    db.prepare('INSERT INTO inventory (owner_id, item, qty) VALUES (1, ?, 100) ON CONFLICT(owner_id, item) DO UPDATE SET qty = 100').run('thucan');
+    db.prepare('INSERT INTO inventory (owner_id, item, qty) VALUES (1, ?, 100)').run('thucan');
     db.prepare('INSERT INTO animals (owner_id, kind, ready_at) VALUES (1, ?, ?)')
       .run('ga', Date.now() - 29 * 15 * 60_000 - 1000);
 
@@ -47,7 +47,7 @@ test('manual feeding applies animal-speed skills consistently for every species 
         .run(JSON.stringify({ nguoibannho: rank }));
       for (const animal of Object.values(ANIMALS)) {
         db.prepare('DELETE FROM animals WHERE owner_id = 1').run();
-        db.prepare("INSERT INTO inventory (owner_id, item, qty) VALUES (1, 'thucan', ?) ON CONFLICT(owner_id, item) DO UPDATE SET qty = excluded.qty")
+        db.prepare("INSERT INTO inventory (owner_id, item, qty) VALUES (1, 'thucan', ?)")
           .run(animal.feedQty * 2);
         for (let i = 0; i < 2; i += 1) db.prepare('INSERT INTO animals (owner_id, kind, ready_at) VALUES (1, ?, NULL)').run(animal.id);
         const key = `animal-skill-feed-${rank}-${animal.id}`;

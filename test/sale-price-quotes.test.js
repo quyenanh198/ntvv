@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { GOLD_MULT, MARKET_SAT, itemInfo } from '../server/src/game.js';
 
 test('sale estimates include current skills and saturation and sales use committed skill changes', async () => {
@@ -60,7 +60,7 @@ test('sale estimates include current skills and saturation and sales use committ
       const replay = await post('sell', { item, qty: 3 }, key);
       assert.equal(replay.statusCode, 200, replay.body);
       assert.deepEqual(snapshot(), after);
-      db.prepare('INSERT INTO inventory (owner_id, item, qty) VALUES (1, ?, 3) ON CONFLICT(owner_id, item) DO UPDATE SET qty = 3').run(item);
+      db.prepare('INSERT INTO inventory (owner_id, item, qty) VALUES (1, ?, 3)').run(item);
       db.prepare('INSERT OR REPLACE INTO market_sat (item, sat, at) VALUES (?, ?, ?)').run(item, MARKET_SAT.cap * 2, Date.now());
       const saturated = await state();
       const rate = base * (1 + bonus / 100) * MARKET_SAT.floor;

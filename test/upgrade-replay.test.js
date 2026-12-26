@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 test('gold-spending upgrades replay once across retries and a restart', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-upgrade-replay-'));

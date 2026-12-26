@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 test('animal feeding and collection replay without consuming or granting twice', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-animal-care-'));
@@ -23,7 +23,7 @@ test('animal feeding and collection replay without consuming or granting twice',
     assert.equal((await app.inject({ method: 'GET', url: '/farm/api/state' })).statusCode, 200);
     db.prepare("INSERT INTO animals (owner_id, kind) VALUES (1, 'ga')").run();
     db.prepare("INSERT INTO animals (owner_id, kind) VALUES (1, 'ga')").run();
-    db.prepare("INSERT INTO inventory (owner_id, item, qty) VALUES (1, 'thucan', 2) ON CONFLICT(owner_id, item) DO UPDATE SET qty = 2").run();
+    db.prepare("INSERT INTO inventory (owner_id, item, qty) VALUES (1, 'thucan', 2)").run();
     for (const [index, kind] of ['unknown', 'toString', null, 42].entries()) {
       const invalid = await post('/feed', `invalid-feed-kind-${index}`, { kind });
       assert.equal(invalid.statusCode, 400, invalid.body);

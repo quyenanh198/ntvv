@@ -22,24 +22,19 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Check browser scripts
-        run: |
-          node --check public/app.js
-          node --check public/audio.js
-          for f in public/3d/*.js; do node --check "$f"; done
+        run: for f in public/game/*.js; do node --check "$f"; done
       - name: Run automated tests
         run: npm test
       - name: Run the same tests on the Cloudflare router
         run: npm run test:cloud
       - name: Install headless Chromium
         run: npx playwright install --with-deps --only-shell chromium
-      - name: Check responsive 3D farm and menus
+      - name: Check responsive farm and menus
         run: npm run browser:smoke
-      - name: Check classic client while fallback remains available
-        run: npm run browser:smoke:2d
-      - name: Play the 3D client against the real server
-        run: npm run e2e:3d -- artifacts/e2e-3d/chromium
-      - name: Audit 3D layout at phone, tablet, and desktop widths
-        run: npm run ui:audit:3d -- artifacts/ui-audit-3d
+      - name: Play the game against the real server
+        run: npm run e2e -- artifacts/e2e/chromium
+      - name: Audit layout at phone, tablet, and desktop widths
+        run: npm run ui:audit -- artifacts/ui-audit
       - name: Save browser screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -47,9 +42,8 @@ jobs:
           name: farm-browser-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             artifacts/browser/
-            artifacts/browser-3d/
-            artifacts/e2e-3d/
-            artifacts/ui-audit-3d/
+            artifacts/e2e/
+            artifacts/ui-audit/
           if-no-files-found: ignore
       - name: Verify generated reports
         run: |
@@ -84,12 +78,10 @@ jobs:
         run: npm ci
       - name: Install browser engine
         run: npx playwright install --with-deps ${{ matrix.browser }}
-      - name: Check 3D startup and fallback on this engine
+      - name: Check startup on this engine
         run: npm run browser:smoke
-      - name: Check classic client while fallback remains available
-        run: npm run browser:smoke:2d
-      - name: Play the 3D client on this engine
-        run: npm run e2e:3d -- artifacts/e2e-3d/${{ matrix.browser }}
+      - name: Play the game on this engine
+        run: npm run e2e -- artifacts/e2e/${{ matrix.browser }}
       - name: Save engine screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -97,6 +89,5 @@ jobs:
           name: farm-browser-${{ matrix.browser }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             artifacts/browser/${{ matrix.browser }}/
-            artifacts/browser-3d/${{ matrix.browser }}/
-            artifacts/e2e-3d/${{ matrix.browser }}/
+            artifacts/e2e/${{ matrix.browser }}/
           if-no-files-found: ignore

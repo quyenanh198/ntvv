@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { ENERGY, scaleMs } from '../server/src/game.js';
 
 test('energy state exposes the actual normal and fast regeneration interval', async () => {

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 test('private daily sale totals persist and replayed requests do not inflate them', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-economy-'));

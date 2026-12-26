@@ -1,5 +1,9 @@
 # Hand-off: Nông Trại Vui Vẻ (NTVV)
 
+> **Cập nhật 2026-12-26:** client mới nằm ở `public/game/` (cảnh vẽ sống, WebGL 2, không thư viện); client HTML và client
+> three.js đã xoá. Mỗi nông trại là một dòng trong bảng `farms`. Trước khi deploy, đọc "One row per farm" trong
+> [`docs/operations.md`](docs/operations.md): lùi về code cũ cần đổi tên bảng. Phần dưới là ảnh chụp tháng 10.
+
 > Cập nhật: 2026-10-23
 > Nhánh chính: `master` (nhánh `main` cũ dừng ở `6129526`, 2026-09-24 — đừng dùng nữa).
 > Đang chạy trên hub: `master` `d3217a9` tại https://chat.lazybutts.com/farm/

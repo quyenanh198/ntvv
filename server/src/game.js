@@ -982,3 +982,9 @@ export const GEM_PACKS = [
   { id: 'g20', gems: 20, gold: 1_900_000 },
   { id: 'g100', gems: 100, gold: 9_000_000 },
 ];
+
+// Bộ sưu tập: thu hoạch đủ các loại cây trong danh sách thì nhận thưởng một lần.
+export const COLLECTIONS = [
+  { id: 'first_harvests', name: 'Vụ mùa đầu tiên', items: ['luami', 'carot', 'ngo'], gold: 400, gems: 0 },
+  { id: 'village_flavors', name: 'Hương vị làng quê', items: ['rauthom', 'toi', 'sa', 'cachua', 'ot'], gold: 2000, gems: 2 },
+];

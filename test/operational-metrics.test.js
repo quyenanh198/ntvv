@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 test('API request IDs and protected operational counters include replay and errors', async () => {
   const bootStartedNs = process.hrtime.bigint() - 100_000_000n;

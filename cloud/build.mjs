@@ -1,17 +1,20 @@
-// Lays out what Cloudflare serves: the client and three.js under /farm/ in cloud/dist, and the two index pages, which
-// the Worker answers itself, in cloud/pages.json.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// Lays out what Cloudflare serves: the client under /farm/ in cloud/dist, and its page, which the Worker answers
+// itself, in cloud/pages.json.
+import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readPages } from '../server/src/pages.js';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
-const { version: three } = JSON.parse(readFileSync(path('../node_modules/three/package.json'), 'utf8'));
 
 rmSync(path('dist'), { recursive: true, force: true });
-mkdirSync(path('dist/farm/vendor'), { recursive: true });
+mkdirSync(path('dist/farm'), { recursive: true });
 cpSync(path('../public'), path('dist/farm'), { recursive: true });
-rmSync(path('dist/farm/index.html'));
-rmSync(path('dist/farm/3d/index.html'));
-cpSync(path('../node_modules/three/build'), path(`dist/farm/vendor/${three}`), { recursive: true });
+rmSync(path('dist/farm/game/index.html'));
 cpSync(path('_headers'), path('dist/_headers'));
-writeFileSync(path('pages.json'), JSON.stringify(readPages(path('../public'), process.env.APP_RELEASE)));
+
+// Cloudflare sets cache headers by path, not by ?v=, and modules import each other without it. So the client is
+// served from a folder named after its version, which browsers may keep for good (_headers).
+const pages = readPages(path('../public'), process.env.APP_RELEASE);
+cpSync(path('dist/farm/game'), path(`dist/farm/game-${pages.version}`), { recursive: true });
+pages.html = pages.html.replaceAll('"game/', `"game-${pages.version}/`);
+writeFileSync(path('pages.json'), JSON.stringify(pages));

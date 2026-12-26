@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { DOG, SKILLS } from '../server/src/game.js';
 
 test('speedups, skills and dog hire spend once across retries and restart', async () => {

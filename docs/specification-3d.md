@@ -1,5 +1,9 @@
 # Đặc tả NTVV 3D
 
+> **Tài liệu lịch sử.** Client three.js mô tả ở đây và client HTML trước nó đã bị xoá tháng 12/2026. Client hiện tại
+> là bức tranh sống vẽ bằng WebGL 2, không dùng thư viện: xem mục "Client" trong [`README.md`](../README.md).
+> Các đường dẫn `prototype/`, `public/app.js`, `public/3d/` không còn.
+
 > Phiên bản 1.0 · 12/11/2026 · dựa trên `master` tại `f22acff`
 > Phạm vi: thay toàn bộ client 2D (`public/`) bằng client 3D. Server, luật chơi và dữ liệu người chơi giữ nguyên.
 > Tài liệu liên quan: luật chơi ở [`gameplay-spec.md`](gameplay-spec.md), phong cách hình ảnh ở [`art-direction.md`](art-direction.md), bản thử 3D ở [`../prototype/3d/`](../prototype/3d/).

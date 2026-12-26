@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 
 test('tree planting and removal replay without repeating a purchase or removing a later tree', async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'ntvv-tree-replay-'));

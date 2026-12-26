@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GRID, ROWS, createLayout, inDistrict, spanCenter } from '../public/3d/layout.js';
+import { GRID, ROWS, createLayout, inDistrict, spanCenter } from '../public/game/layout.js';
 
 const lots = (layout) => { const seen = new Set(); for (const [, v] of layout.items) for (let i = 0; i < v.w; i += 1) { const k = `${v.c + i},${v.r}`; assert.ok(!seen.has(k), 'two items share lot ' + k); seen.add(k); } return seen.size; };
 

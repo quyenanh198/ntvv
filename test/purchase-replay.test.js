@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { LOTTERY, xpNeedFor } from '../server/src/game.js';
 
 test('animal and lottery purchases do not repeat after a lost response', async () => {

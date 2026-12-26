@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { buildApp } from '../server/src/app.js';
-import { openDb } from '../server/src/db.js';
+import { openDb } from '../dev/farm-tables.js';
 import { xpNeedFor } from '../server/src/game.js';
 
 test('all machine queue and collection routes replay without moving value twice', async () => {
@@ -24,7 +24,7 @@ test('all machine queue and collection routes replay without moving value twice'
     xp: db.prepare('SELECT xp FROM farmers WHERE user_id = 1').get().xp,
     jobs: db.prepare('SELECT recipe, ready_at, queue_count FROM machine_jobs WHERE owner_id = 1 ORDER BY recipe').all(),
   });
-  const stockWheat = (count) => db.prepare("INSERT INTO inventory (owner_id, item, qty) VALUES (1, 'luami', ?) ON CONFLICT(owner_id, item) DO UPDATE SET qty = excluded.qty").run(count);
+  const stockWheat = (count) => db.prepare("INSERT INTO inventory (owner_id, item, qty) VALUES (1, 'luami', ?)").run(count);
   const makeReady = () => db.prepare("UPDATE machine_jobs SET ready_at = ? WHERE owner_id = 1 AND kind = 'coixay'").run(Date.now() - 60 * 60_000);
   try {
     assert.equal((await app.inject({ method: 'GET', url: '/farm/api/state' })).statusCode, 200);
