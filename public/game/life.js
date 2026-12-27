@@ -120,8 +120,8 @@ const DOG = pixelAt(676, 876);
 function plantWood() {
   const next = random(20260), between = (a, b) => a + next() * (b - a), choose = (list) => list[Math.floor(next() * list.length)], wood = [];
   const TREE = { oak: 134, apple: 118, pear: 118, pine: 112 }, [west, north, east, south] = PICTURE, taken = [];
-  const put = (name, x, z, w, sway) => wood.push([name, x, z, w, { flip: next() < 0.5, sway }]), near = (v, by) => v + between(-by, by);
-  const tree = (name, x, z, size) => { put(name, x, z, TREE[name] * size, 1.1); taken.push([x, z]); };
+  const put = (name, x, z, w) => wood.push([name, x, z, w, { flip: next() < 0.5 }]), near = (v, by) => v + between(-by, by);
+  const tree = (name, x, z, size) => { put(name, x, z, TREE[name] * size); taken.push([x, z]); };
   // forest around the painted farm: thick behind it, thinner at the sides
   for (let row = 0; row < 6; row++) for (let x = -44; x < 62; x += 2.9) tree(choose(row > 2 ? ['pine', 'oak', 'pine'] : ['oak', 'oak', 'pine']), near(x + row % 2 * 1.4, 0.6), near(north + 1.5 - row * 2.9, 0.4), between(0.95, 1.3));
   for (let z = north; z < 54; z += 2.5) for (const x of [west - 1.3, west - 4.6, west - 8, west - 11.6, 59]) tree(choose(['oak', 'pine', 'oak']), near(x, 0.6), near(z, 0.7), between(0.9, 1.2));
@@ -129,11 +129,11 @@ function plantWood() {
   for (let x = west; x < 13; x += 3.4) for (const z of [51, 54.5]) if (Math.abs(x - ROAD_X) > 4.6) tree(choose(['oak', 'pine', 'pear']), near(x, 0.7), near(z, 0.6), between(0.9, 1.2));
   for (const [n, x, z] of [['oak', -23, 32], ['pine', -19.4, 35.6], ['oak', -21.6, 42], ['pine', -16, 45], ['oak', -8, 46.4], ['apple', 8.6, 33.4], ['pear', 10.6, 38.6], ['oak', 9.4, 45], ['pine', 24, -14.5], ['oak', 35.6, -16.4], ['pine', 41, -15.8], ['oak', 47, -17]]) if (!occupied(x, z)) tree(n, x, z, 1);
   // a hedge along the painting's lower edge, then loose bushes, flowers and stones on open grass
-  for (let x = west; x < east; x += 1.25) if (Math.abs(x - ROAD_X) > 3.9) put(choose(['berrybush', 'hydrangea', 'berrybush', 'wildflowers', 'rocks', 'sunflowers']), near(x, 0.3), near(south - 0.1, 0.5), between(46, 62), 0.5);
+  for (let x = west; x < east; x += 1.25) if (Math.abs(x - ROAD_X) > 3.9) put(choose(['berrybush', 'hydrangea', 'berrybush', 'wildflowers', 'rocks', 'sunflowers']), near(x, 0.3), near(south - 0.1, 0.5), between(46, 62));
   for (let i = 0; i < 70; i++) {
     const x = between(-26, 56), z = between(-20, 50);
     if (inDistrict(x, z) || occupied(x, z) || taken.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < 1.6)) continue;
-    const name = choose(['berrybush', 'hydrangea', 'wildflowers', 'wildflowers', 'boulder', 'rocks', 'sunflowers', 'stump']); put(name, x, z, between(38, 56), ['boulder', 'rocks', 'stump'].includes(name) ? 0 : 0.5);
+    const name = choose(['berrybush', 'hydrangea', 'wildflowers', 'wildflowers', 'boulder', 'rocks', 'sunflowers', 'stump']); put(name, x, z, between(38, 56));
   }
   return wood;
 }

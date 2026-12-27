@@ -4,19 +4,19 @@ import { createPictures } from './pictures.js';
 import { SIZE, programs } from './shaders.js';
 
 const LAMPS = [[510, 354], [1050, 354], [504, 527], [1061, 524], [742, 788], [828, 788], [434, 205], [489, 195], [741, 222], [838, 236]].map(([x, y]) => [x, y, 0]);
-const FILES = { uArt: 'farm.webp', uGround: 'ground.webp', uWater: 'water.webp', uRelief: 'depth.webp', uMasks: 'masks.webp', uFlow: 'flow.webp', uStream: 'stream.webp', uNear: 'near.webp' };
-const EXACT = new Set(['uRelief', 'uStream', 'uNear']); // numbers, not colours: never blend neighbours
+const FILES = { uArt: 'farm.webp', uWater: 'water.webp', uRelief: 'depth.webp', uLift: 'lift.webp', uMasks: 'masks.webp', uFlow: 'flow.webp', uStream: 'stream.webp' };
+const EXACT = new Set(['uRelief', 'uStream']); // numbers, not colours: never blend neighbours
 const MEADOW = [1190, 566, 230, 96]; // a plain part of the meadow, repeated beyond the painting
-const FLOATS = 20; // per item: box, uv, mix, tint, pin (shaders.js)
+const FLOATS = 19; // per item: box, uv, mix, tint, pin (shaders.js)
 export const KIND = { upright: 0, flat: 1, plain: 2, soft: 3, dot: 4, ring: 5, glow: 6, tile: 7 };
 // from the best picture to the lightest: pixels per CSS pixel, depth when the camera moves, frames between shadows
 const LEVELS = [[2, true, 2], [1.5, true, 2], [1.15, true, 3], [1, false, 4], [0.7, false, 8]];
 
 class Items {
   data = new Float32Array(FLOATS * 256); count = 0; order = [];
-  add(depth, x, y, w, h, uv, layer, kind, turn, lean, tint, px, py, sway, lift) {
+  add(depth, x, y, w, h, uv, layer, kind, turn, lean, tint, px, py, lift) {
     if ((this.count + 1) * FLOATS > this.data.length) { const more = new Float32Array(this.data.length * 2); more.set(this.data); this.data = more; }
-    this.data.set([x, y, w, h, uv[0], uv[1], uv[2], uv[3], layer, kind, turn, lean, tint[0], tint[1], tint[2], tint[3], px, py, sway, lift], this.count * FLOATS);
+    this.data.set([x, y, w, h, uv[0], uv[1], uv[2], uv[3], layer, kind, turn, lean, tint[0], tint[1], tint[2], tint[3], px, py, lift], this.count * FLOATS);
     this.order.push([depth, this.count]); this.count += 1;
   }
   clear() { this.count = 0; this.order.length = 0; }
@@ -43,7 +43,7 @@ export async function createScene(canvas) {
     for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const u = gl.getActiveUniform(p, i).name; at[u] = gl.getUniformLocation(p, u); }
   }
   const corners = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-  const array = (items) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); if (items) { gl.bindBuffer(gl.ARRAY_BUFFER, items); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, FLOATS * 4, i * 16); gl.vertexAttribDivisor(i + 1, 1); } } return v; };
+  const array = (items) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); if (items) { gl.bindBuffer(gl.ARRAY_BUFFER, items); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, i === 4 ? 3 : 4, gl.FLOAT, false, FLOATS * 4, i * 16); gl.vertexAttribDivisor(i + 1, 1); } } return v; };
   const full = array(null), itemBuffer = gl.createBuffer(), itemArray = array(itemBuffer);
 
   // ---- pictures of the painting ----
@@ -105,31 +105,31 @@ export async function createScene(canvas) {
     toScreen(x, y, height = 0) { const at = y - height, k = depth() * height; return [((x - view.x) * (1 + k) / view.w + 0.5) * innerWidth, ((at - view.y) * (1 + k) / view.h + 0.5) * innerHeight]; },
     toGround: (cx, cy) => [view.x + (cx / innerWidth - 0.5) * view.w, view.y + (cy / innerHeight - 0.5) * view.h],
     seen,
-    /** A picture standing at (x, y), `w` wide. Options: flip, h, tint, turn, lean, pin, sway, lift, shadow (0 to 1), depth (sorting). */
+    /** A picture standing at (x, y), `w` wide. Options: flip, h, tint, turn, lean, pin, lift, shadow (0 to 1), depth (sorting). */
     stand(pic, x, y, w, o = {}) {
       if (!pic.ready) return;
       const h = o.h ?? w * pic.h / pic.w; if (!seen(x, y, w, h, o.lift)) return;
-      const u = pic.uv, uv = o.flip ? [u[2], u[1], u[0], u[3]] : u, [px, py] = o.pin || [0, 0], turn = o.turn || 0, lean = o.lean || 0, sway = o.sway || 0, lift = o.lift || 0, order = o.depth ?? y;
-      standing.add(order, x, y, w, h, uv, o.layer ?? pic.layer, KIND.upright, turn, lean, o.tint || WHITE, px, py, sway, lift);
-      if (o.shadow !== 0) casting.add(0, x, y, w, h, uv, o.layer ?? pic.layer, KIND.upright, turn, lean, [1, 1, 1, o.shadow ?? 0.85], px, py, sway, lift);
+      const u = pic.uv, uv = o.flip ? [u[2], u[1], u[0], u[3]] : u, [px, py] = o.pin || [0, 0], turn = o.turn || 0, lean = o.lean || 0, lift = o.lift || 0, order = o.depth ?? y;
+      standing.add(order, x, y, w, h, uv, o.layer ?? pic.layer, KIND.upright, turn, lean, o.tint || WHITE, px, py, lift);
+      if (o.shadow !== 0) casting.add(0, x, y, w, h, uv, o.layer ?? pic.layer, KIND.upright, turn, lean, [1, 1, 1, o.shadow ?? 0.85], px, py, lift);
     },
     /** A part of a picture, for legs: `part` has uv, w, h; it swings around `pin`, counted from its foot. */
     limb(pic, part, x, y, w, h, o) {
       if (!seen(x, y, w, h)) return;
       const u = part.uv, uv = o.flip ? [u[2], u[1], u[0], u[3]] : u;
-      standing.add(o.depth, x, y, w, h, uv, pic.layer, KIND.upright, o.turn, 0, o.tint || WHITE, o.pin[0], o.pin[1], 0, o.lift);
-      casting.add(0, x, y, w, h, uv, pic.layer, KIND.upright, o.turn, 0, [1, 1, 1, 0.85], o.pin[0], o.pin[1], 0, o.lift);
+      standing.add(o.depth, x, y, w, h, uv, pic.layer, KIND.upright, o.turn, 0, o.tint || WHITE, o.pin[0], o.pin[1], o.lift);
+      casting.add(0, x, y, w, h, uv, pic.layer, KIND.upright, o.turn, 0, [1, 1, 1, 0.85], o.pin[0], o.pin[1], o.lift);
     },
     /** A picture painted on the ground, centred on (x, y). */
-    lay(pic, x, y, w, h, tint = WHITE, turn = 0) { if (pic.ready && seen(x, y, w, h)) lying.add(0, x, y + h / 2, w, h, pic.uv, pic.layer, KIND.flat, turn, 0, tint, 0, -h / 2, 0, 0); },
+    lay(pic, x, y, w, h, tint = WHITE, turn = 0) { if (pic.ready && seen(x, y, w, h)) lying.add(0, x, y + h / 2, w, h, pic.uv, pic.layer, KIND.flat, turn, 0, tint, 0, -h / 2, 0); },
     /** A shape on the ground: KIND.tile, KIND.ring or KIND.soft. */
-    mark(kind, x, y, w, h, tint) { if (seen(x, y, w, h)) lying.add(0, x, y + h / 2, w, h, ALL, 0, kind, 0, 0, tint, 0, 0, 0, 0); },
+    mark(kind, x, y, w, h, tint) { if (seen(x, y, w, h)) lying.add(0, x, y + h / 2, w, h, ALL, 0, kind, 0, 0, tint, 0, 0, 0); },
     /** Darkness where something touches the ground. */
-    contact(x, y, r, strength = 0.6) { if (seen(x, y, r, r)) casting.add(0, x, y + r * 0.42, r * 2, r * 0.8, ALL, 0, KIND.soft, 0, 0, [1, 1, 1, strength], 0, 0, 0, 0); },
+    contact(x, y, r, strength = 0.6) { if (seen(x, y, r, r)) casting.add(0, x, y + r * 0.42, r * 2, r * 0.8, ALL, 0, KIND.soft, 0, 0, [1, 1, 1, strength], 0, 0, 0); },
     /** A round point in the air: KIND.soft, KIND.dot or KIND.glow. */
-    dot(kind, x, y, height, r, tint) { if (seen(x, y, r, r, height)) above.add(0, x, y + r, r * 2, r * 2, ALL, 0, kind, 0, 0, tint, 0, 0, 0, height); },
+    dot(kind, x, y, height, r, tint) { if (seen(x, y, r, r, height)) above.add(0, x, y + r, r * 2, r * 2, ALL, 0, kind, 0, 0, tint, 0, 0, height); },
     /** A picture floating above everything, in full light. */
-    float(pic, x, y, height, w, turn = 0, tint = WHITE) { if (pic.ready && seen(x, y, w, w, height)) above.add(0, x, y, w, w * pic.h / pic.w, pic.uv, pic.layer, KIND.plain, turn, 0, tint, 0, -w * pic.h / pic.w / 2, 0, height); },
+    float(pic, x, y, height, w, turn = 0, tint = WHITE) { if (pic.ready && seen(x, y, w, w, height)) above.add(0, x, y, w, w * pic.h / pic.w, pic.uv, pic.layer, KIND.plain, turn, 0, tint, 0, -w * pic.h / pic.w / 2, height); },
     render(time) {
       pictures.settle(); if (!shadowSize[0]) scene.resize();
       if (frames % LEVELS[level][2] === 0 || !covers()) renderShadows(time);

@@ -1,14 +1,14 @@
 // Runs in a browser page (scripts/bake-scene.mjs) after shapes.js and snap.js.
 // The results are pictures without transparency, because browsers may change colours under transparent pixels:
 //   farm.webp    the painting with the whole windmill in it
-//   ground.webp  the painting with everything that stands on the ground taken away
 //   water.webp   the water alone, spread under its banks
-//   depth.webp    R height above the ground in pixels, G how much wind moves it, B thickness
-//   masks.webp    R object or ground, G water, B distance down from the bank above
-//   flow.webp    half size: R, G direction of the water (128 = still), B water with a wide soft edge
-//   stream.webp   half size: R * 256 + G = 8 * way along the stream, B = way across it / 3 + 128
-//   near.webp     1/8 size: tallest height that can shift over this place on screen
-const W = 1586, H = 992, REACH = 40;
+//   depth.webp   R height above the ground in pixels, G how leafy it is, B thickness; objects reach 2 pixels too far
+//   lift.webp    quarter size: the same height (R) and leaves (G) without steps, for bending the painting
+//   masks.webp   R object or ground, G water (both with a soft edge), B distance down from the bank above
+//   flow.webp    half size: R, G velocity of the water (128 = still, 120 more = FASTEST), B water with a wide soft edge
+//   stream.webp  half size: R * 256 + G = milliseconds the water has travelled, B = way across the stream * 2 + 128
+const W = 1586, H = 992, SPREAD = 2;
+const FASTEST = 190; // pixels per second, in the fall; shaders.js reads flow.webp with the same number
 const limit = (v, a, b) => Math.max(a, Math.min(b, v));
 const sheet = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
 const trace = (g, points) => { g.beginPath(); points.forEach((q) => g.lineTo(q[0], q[1])); g.closePath(); };
@@ -68,10 +68,10 @@ function fill(canvas) {
   return canvas;
 }
 
-// Height, wind and thickness of every pixel. Pieces in front overwrite those behind.
-function relief(mill) {
-  const height = new Float32Array(W * H), wind = new Float32Array(W * H), thick = new Float32Array(W * H), id = new Uint16Array(W * H);
-  const [, og] = sheet(), [solid, sg] = sheet();
+// Height, leaves and thickness of every pixel. Pieces in front overwrite those behind.
+function relief() {
+  const height = new Float32Array(W * H), leafy = new Float32Array(W * H), thick = new Float32Array(W * H), id = new Uint16Array(W * H);
+  const [, og] = sheet();
   const front = (o) => (typeof o.base === 'number' ? (o.top ? -1 : o.base) : Math.max(...o.base.map((q) => q[1])));
   const order = OBJECTS.map((o, i) => [front(o), i, o]).sort((a, b) => a[0] - b[0]);
   for (const [, i, o] of order) {
@@ -81,27 +81,46 @@ function relief(mill) {
     if (w < 1 || h < 1) continue;
     og.clearRect(x0, y0, w, h);
     if (o.mask) og.drawImage(o.mask, 0, 0);
-    else { trace(og, o.p); og.fillStyle = '#fff'; og.fill(); trace(sg, o.p); sg.fill(); }
+    else { trace(og, o.p); og.fillStyle = '#fff'; og.fill(); }
     const d = og.getImageData(x0, y0, w, h).data;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (d[(y * w + x) * 4 + 3] < 128) continue;
       const k = (y + y0) * W + x + x0, v = o.top || Math.max(1, baseAt(o.base, x + x0) - y - y0);
-      height[k] = v; wind[k] = (o.sway || 0) * limit(v / 60, 0.1, 1); thick[k] = o.d; id[k] = i + 1;
+      height[k] = v; leafy[k] = (o.leafy || 0) * limit(v / 60, 0.1, 1); thick[k] = o.d; id[k] = i + 1;
     }
   }
-  sg.drawImage(mill, 0, 0);
-  const inside = id.slice(), before = height.slice();
-  // one more pixel around each object, so its soft edge moves with it
-  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-    const k = y * W + x;
-    if (inside[k]) continue;
-    for (const d of [1, -1, W, -W]) if (inside[k + d]) {
-      height[k] = before[k + d] + (d === W ? 1 : d === -W ? -1 : 0); wind[k] = wind[k + d]; thick[k] = thick[k + d];
-      break;
+  // a little more around each object, so that its soft edge has its height too
+  const known = id.slice();
+  for (let n = 0; n < SPREAD; n++) {
+    const inside = known.slice();
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const k = y * W + x;
+      if (inside[k]) continue;
+      for (const d of [1, -1, W, -W]) if (inside[k + d]) {
+        height[k] = Math.max(0, height[k + d] + (d === W ? 1 : d === -W ? -1 : 0)); leafy[k] = leafy[k + d]; thick[k] = thick[k + d]; known[k] = inside[k + d];
+        break;
+      }
     }
   }
-  return { height, wind, thick, id, solid };
+  return { height, leafy, thick, id };
 }
+
+// Every value becomes a mix of its neighbours up to `r` away, first along the rows and then along the columns.
+function eachWay(values, r, mix) {
+  let from = values;
+  for (const [step, length, lines, next] of [[1, W, H, W], [W, H, W, 1]]) {
+    const to = new Float32Array(W * H);
+    for (let l = 0; l < lines; l++) for (let i = 0; i < length; i++) {
+      let v = 0, n = 0;
+      for (let j = Math.max(0, i - r); j <= Math.min(length - 1, i + r); j++) { v = mix(v, from[l * next + j * step]); n += 1; }
+      to[l * next + i * step] = mix === Math.max ? v : v / n;
+    }
+    from = to;
+  }
+  return from;
+}
+// The same values without steps. They reach past each object first, so that the object itself keeps its full height.
+const smooth = (values) => { let v = eachWay(values, 7, Math.max); for (let n = 0; n < 3; n++) v = eachWay(v, 4, (a, b) => a + b); return v; };
 
 // Blue-green pixels inside the river, the fall and the pond.
 function findWater(px, id) {
@@ -116,7 +135,7 @@ function findWater(px, id) {
   }
   for (let y = 598; y < 682; y++) for (let x = 36; x < 130; x++) { // the white of the fall
     const k = y * W + x, r = px[k * 4], b = px[k * 4 + 2];
-    if (id[k] === 0 && b > 150 && b >= r - 4 && (y > 650 || (x > 60 && x < 108))) wet[k] = 1;
+    if (id[k] === 0 && ((y > 604 && y < 656 && x > 50 && x < 112) || (y > 650 && b > 150 && b >= r - 4))) wet[k] = 1;
   }
   for (let n = 0; n < 2; n++) {
     const s = wet.slice();
@@ -148,24 +167,20 @@ function bankDistance(wet) {
   return down;
 }
 
-// Direction of the water at a point, and the point's place along and across the stream.
+// The stream runs on over the fall, so that one pattern can travel all the way down. Speeds in pixels per second.
+const STREAM = [...WATER.river.slice(0, -1).map((q, i, all) => [...q, i > all.length - 4 ? 78 : 56]), [82, 598, 120], [84, 612, FASTEST], [86, 664, FASTEST]];
+// Velocity of the water at a point, the seconds it took to get there, and the point's place across the stream.
 function current(x, y) {
-  if (y > 652 && x < 400 && x > 34) { // the pond: away from the fall
-    const dx = x - 86, dy = (y - 640) * 1.6, l = Math.hypot(dx, dy) || 1, speed = limit(1 - l / 420, 0.12, 1) * 0.55;
-    return [dx / l * speed, dy / l * speed, l, Math.atan2(dy, dx) * 90];
-  }
-  if (y > 600 && x < 130) return [0, 1, 0, 0];
-  const river = WATER.river;
-  let fx = 0, fy = 0, run = 0, along = 0, across = 0, weight = 0;
-  for (let i = 0; i < river.length - 1; i++) {
-    const [a, b] = river[i], [c, d] = river[i + 1], l = Math.hypot(c - a, d - b);
+  let fx = 0, fy = 0, run = 0, time = 0, across = 0, weight = 0;
+  for (let i = 0; i < STREAM.length - 1; i++) {
+    const [a, b, v] = STREAM[i], [c, d] = STREAM[i + 1], l = Math.hypot(c - a, d - b);
     const t = limit(((x - a) * (c - a) + (y - b) * (d - b)) / l ** 2, 0, 1), q = Math.hypot(x - a - (c - a) * t, y - b - (d - b) * t);
     const near = 1 / (q * q + 30), close = near * near;
-    fx += (c - a) / l * near; fy += (d - b) / l * near;
-    along += (run + t * l) * close; across += ((x - a) * -(d - b) + (y - b) * (c - a)) / l * close; weight += close; run += l;
+    fx += (c - a) / l * v * close; fy += (d - b) / l * v * close;
+    time += (run + t * l / v) * close; across += ((x - a) * -(d - b) + (y - b) * (c - a)) / l * close; weight += close; run += l / v;
   }
-  const l = Math.hypot(fx, fy) || 1;
-  return [fx / l * 0.8, fy / l * 0.8, along / weight, across / weight];
+  const pond = limit((y - 646) / 20, 0, 1), dx = x - 86, dy = (y - 636) * 1.6, l = Math.hypot(dx, dy) || 1, speed = 70 * limit(1 - l / 420, 0.12, 1); // the pond: away from the fall
+  return [fx / weight * (1 - pond) + dx / l * speed * pond, fy / weight * (1 - pond) + dy / l * speed * pond, time / weight, across / weight];
 }
 
 const opaque = (w, h, at) => {
@@ -188,39 +203,34 @@ async function bake(mapUrl, spritesUrl) {
   for (const g of [ag, mg]) g.drawImage(sprites, 6, 6, 223, 270, mx, my, mw, mh);
   OBJECTS.push({ mask: mill, base: 206, d: 60, box: [mx, my, mx + mw, my + mh] });
 
-  const { height, wind, thick, id, solid } = relief(mill);
-  const [ground, bg] = sheet();
-  bg.drawImage(art, 0, 0); bg.globalCompositeOperation = 'destination-out';
-  for (const [a, b] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) bg.drawImage(solid, a, b);
-  fill(ground);
+  const { height, leafy, thick, id } = relief(), lift = smooth(height), leaves = smooth(leafy);
 
   const { zone, wet } = findWater(ag.getImageData(0, 0, W, H).data, id), down = bankDistance(wet);
-  const [wetMask, wg] = sheet(), wi = wg.createImageData(W, H);
-  for (let i = 0; i < W * H; i++) { wi.data[i * 4] = wi.data[i * 4 + 1] = wi.data[i * 4 + 2] = 255; wi.data[i * 4 + 3] = wet[i] * 255; }
-  wg.putImageData(wi, 0, 0);
-  const soft = (radius) => { const [, g] = sheet(); g.filter = `blur(${radius}px)`; g.drawImage(wetMask, 0, 0); return g.getImageData(0, 0, W, H).data; };
-  const edge = soft(0.8), wide = soft(5);
+  const asPicture = (yes) => {
+    const [c, g] = sheet(), image = g.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) { image.data[i * 4] = image.data[i * 4 + 1] = image.data[i * 4 + 2] = 255; image.data[i * 4 + 3] = yes[i] ? 255 : 0; }
+    g.putImageData(image, 0, 0); return c;
+  };
+  const wetMask = asPicture(wet), soft = (picture, radius) => { const [, g] = sheet(); g.filter = `blur(${radius}px)`; g.drawImage(picture, 0, 0); return g.getImageData(0, 0, W, H).data; };
+  const rim = soft(asPicture(id), 0.8), wide = soft(wetMask, 5);
+  // water runs on under the objects beside it; the shader lets the objects cover it. The blur rounds off its stairs.
+  const under = wet.slice();
+  for (let n = 0; n < 4; n++) { const s = under.slice(); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const k = y * W + x; if (id[k] && (s[k - 1] || s[k + 1] || s[k - W] || s[k + W])) under[k] = 1; } }
+  const shore = soft(asPicture(under), 1.8);
   const [water, pg] = sheet();
   pg.drawImage(art, 0, 0); pg.globalCompositeOperation = 'destination-in'; pg.drawImage(wetMask, 0, 0);
   fill(water);
 
   const byte = (v) => limit(Math.round(v), 0, 255), at = (x, y) => y * W + x;
+  const few = (v) => Math.round(limit(v, 0, 255) / 17) * 17; // 16 steps are enough for a soft edge, and take less room
   const flowAt = (x, y) => (zone[at(x, y) * 4 + 3] ? current(x, y) : [0, 0, 0, 0]);
-  const nw = Math.ceil(W / 8), nh = Math.ceil(H / 8), tall = new Float32Array(nw * nh);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const n = (y >> 3) * nw + (x >> 3); tall[n] = Math.max(tall[n], height[at(x, y)]); }
-  const reach = Math.ceil(REACH / 8);
   return {
     'farm.webp': art.toDataURL('image/webp', 0.93),
-    'ground.webp': ground.toDataURL('image/webp', 0.8),
     'water.webp': water.toDataURL('image/webp', 0.8),
-    'depth.webp': opaque(W, H, (x, y) => [byte(height[at(x, y)]), byte(wind[at(x, y)] * 255), byte(thick[at(x, y)])]),
-    'masks.webp': opaque(W, H, (x, y) => [id[at(x, y)] ? 255 : 0, edge[at(x, y) * 4 + 3], down[at(x, y)]]),
-    'flow.webp': opaque(W / 2, H / 2, (x, y) => { const f = flowAt(x * 2 + 1, y * 2 + 1); return [byte(128 + f[0] * 120), byte(128 + f[1] * 120), wide[at(x * 2 + 1, y * 2 + 1) * 4 + 3]]; }),
-    'stream.webp': opaque(W / 2, H / 2, (x, y) => { const f = flowAt(x * 2 + 1, y * 2 + 1), v = Math.round(f[2] * 8); return [v >> 8, v & 255, byte(f[3] / 3 + 128)]; }),
-    'near.webp': opaque(nw, nh, (x, y) => {
-      let most = 0;
-      for (let j = -reach; j <= reach; j++) for (let i = -reach; i <= reach; i++) if (x + i >= 0 && x + i < nw && y + j >= 0 && y + j < nh) most = Math.max(most, tall[(y + j) * nw + x + i]);
-      return [byte(most), 0, 0];
-    }),
+    'depth.webp': opaque(W, H, (x, y) => [byte(height[at(x, y)]), byte(leafy[at(x, y)] * 255), byte(thick[at(x, y)])]),
+    'lift.webp': opaque(Math.ceil(W / 4), H / 4, (x, y) => { const k = at(Math.min(W - 1, Math.round((x + 0.5) * W / Math.ceil(W / 4) - 0.5)), y * 4 + 2); return [byte(lift[k]), byte(leaves[k] * 255), 0]; }),
+    'masks.webp': opaque(W, H, (x, y) => { const k = at(x, y); return [few(rim[k * 4 + 3]), few((shore[k * 4 + 3] - 64) * 2), down[k]]; }),
+    'flow.webp': opaque(W / 2, H / 2, (x, y) => { const f = flowAt(x * 2 + 1, y * 2 + 1); return [byte(128 + f[0] / FASTEST * 120), byte(128 + f[1] / FASTEST * 120), wide[at(x * 2 + 1, y * 2 + 1) * 4 + 3]]; }),
+    'stream.webp': opaque(W / 2, H / 2, (x, y) => { const f = flowAt(x * 2 + 1, y * 2 + 1), v = Math.round(f[2] * 1000); return [v >> 8, v & 255, byte(f[3] * 2 + 128)]; }),
   };
 }

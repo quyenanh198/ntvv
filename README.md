@@ -39,7 +39,7 @@ Trình duyệt ── chat.lazybutts.com/farm/* ──► caddy ──(sablier �
 ## Client
 
 `public/game/` là ES module thuần, không bước build, không thư viện. Cảnh là một bức tranh (`asset/scene/map.webp`) được
-WebGL 2 chiếu sáng lại: bóng nắng, độ sâu, nước chảy, cỏ cây lay. Máy ảnh chỉ kéo và thu phóng.
+WebGL 2 chiếu sáng lại: bóng nắng, độ sâu, nước chảy. Cây cối đứng yên. Máy ảnh chỉ kéo và thu phóng.
 
 - `scene.js`, `shaders.js`: vẽ tranh, bóng đổ và nước. `pictures.js`: gom mọi hình rời vào một texture.
 - `stage.js`: đặt đồ vật theo toạ độ của trang trại; `map.js`: đổi toạ độ sang điểm trên tranh.
@@ -47,7 +47,7 @@ WebGL 2 chiếu sáng lại: bóng nắng, độ sâu, nước chảy, cỏ cây
   nông dân, khách, xe trâu, chó canh, vịt.
 - `main.js`, `sheets.js`, `store.js`, `net.js`: thao tác, bảng, trạng thái từ server.
 
-Sửa tranh hoặc `asset/scene/shapes.js` thì chạy `npm run art:scene` để tính lại độ sâu, dòng nước và nền phía sau đồ vật
+Sửa tranh hoặc `asset/scene/shapes.js` thì chạy `npm run art:scene` để tính lại độ sâu, viền đồ vật và dòng nước
 (`public/assets/scene/`).
 
 ## Trên Cloudflare

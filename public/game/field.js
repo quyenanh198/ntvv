@@ -93,7 +93,7 @@ export function createField({ stage, tagsEl, place, sfx, serverNow, catalog, fmt
     const pic = drawingOf(p.cropKey, p.isTree, p.stage), full = p.isTree ? 78 : 62, size = p.stage === 'seed' ? 30 : p.stage === 'grow' ? full * (0.62 + 0.3 * Math.min(1, (part - 0.3) / 0.7)) : full;
     const w = Math.min(size, size * 1.02 * pic.w / pic.h) * (0.55 + 0.45 * easeOutBack(p.pop)), h = w * pic.h / pic.w, bright = hover ? 1.18 : 1;
     stage.contact(p.x, p.z + 0.35, w * 0.42, 0.42);
-    stage.stand(pic, p.x, p.z + (p.isTree ? 0.35 : 0.62), w, { sway: p.stage === 'seed' ? 0.3 : 0.75, tint: hover ? [bright, bright, bright, 1] : undefined });
+    stage.stand(pic, p.x, p.z + (p.isTree ? 0.35 : 0.62), w, { tint: hover ? [bright, bright, bright, 1] : undefined });
     if (p.state === 'ripe' && Math.random() < dt * 1.2) emit(p.x + rand(-0.9, 0.9), rand(0.8, 1.8), p.z + 0.7, 0xfff6b0, 1, { speed: 0.1, up: 0.6, grav: -0.3, life: 1, size: 0.13, spread: 0 });
     return h;
   }
