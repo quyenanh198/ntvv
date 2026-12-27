@@ -3,6 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { bakedVersion } from './baked-version.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (file) => readFileSync(ROOT + file);
@@ -25,3 +26,5 @@ for (const [name, url] of Object.entries(files)) {
   console.log(name, `${Math.round(bytes.length / 1024)} KB`);
 }
 await browser.close();
+const scene = `${ROOT}public/game/scene.js`;
+writeFileSync(scene, readFileSync(scene, 'utf8').replace(/const BAKED = '\w*'/, `const BAKED = '${bakedVersion(OUT)}'`));
