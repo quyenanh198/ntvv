@@ -27,7 +27,7 @@ test('the game has a picture for every catalog item, crop in the field, animal, 
 });
 
 test('every picture of the painted scene is there', () => {
-  for (const name of ['farm', 'ground', 'water', 'depth', 'masks', 'flow', 'stream', 'near', 'sprites']) {
+  for (const name of ['farm', 'water', 'depth', 'lift', 'masks', 'flow', 'stream', 'sprites']) {
     assert.ok(existsSync(new URL(`../public/assets/scene/${name}.webp`, import.meta.url)), `scene/${name}.webp is missing: run npm run art:scene`);
   }
 });

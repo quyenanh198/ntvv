@@ -83,7 +83,7 @@ export function createHerd({ stage, cat }) {
   function draw(a, w, h, time) {
     const flip = a.left === a.right;
     if (a.kind === 'ong') { // bees around their flowers
-      stage.stand(pictures.frame('wildflowers'), a.x, a.z, 40, { sway: 0.5 });
+      stage.stand(pictures.frame('wildflowers'), a.x, a.z, 40);
       for (let i = 0; i < 3; i++) { const turn = time * 1.1 + i * 2.1; stage.float(a.pic, a.x + Math.cos(turn) * 0.8, 1.2 + Math.sin(time * 1.7 + i) * 0.25, a.z + Math.sin(turn) * 0.6, w); }
     } else if (a.kind === 'vit') { // swims
       for (let r = 0; r < 2; r++) { const q = (time * 0.4 + r / 2 + a.w) % 1; stage.mark(KIND.ring, a.x, a.z, w * (0.8 + q), w * (0.3 + q * 0.4), [0.85, 1, 1, 0.3 * (1 - q)]); }
