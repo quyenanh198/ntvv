@@ -5,6 +5,7 @@ import { SIZE, programs } from './shaders.js';
 
 const LAMPS = [[510, 354], [1050, 354], [504, 527], [1061, 524], [742, 788], [828, 788], [434, 205], [489, 195], [741, 222], [838, 236]].map(([x, y]) => [x, y, 0]);
 const FILES = { uArt: 'farm.webp', uWater: 'water.webp', uRelief: 'depth.webp', uLift: 'lift.webp', uMasks: 'masks.webp', uFlow: 'flow.webp', uStream: 'stream.webp' };
+const BAKED = '19599165f1'; // written by npm run art:scene: new pictures get a new address, so no browser mixes them with old ones
 const EXACT = new Set(['uRelief', 'uStream']); // numbers, not colours: never blend neighbours
 const MEADOW = [1190, 566, 230, 96]; // a plain part of the meadow, repeated beyond the painting
 const FLOATS = 19; // per item: box, uv, mix, tint, pin (shaders.js)
@@ -49,7 +50,7 @@ export async function createScene(canvas) {
   // ---- pictures of the painting ----
   const setup = (texture, filter, wrap = gl.CLAMP_TO_EDGE) => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, wrap], [gl.TEXTURE_WRAP_T, wrap]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return texture; };
   const fresh = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); return t; };
-  const loaded = await Promise.all(Object.entries(FILES).map(async ([name, file]) => { const i = new Image(); i.src = `assets/scene/${file}`; await i.decode(); return [name, i]; }));
+  const loaded = await Promise.all(Object.entries(FILES).map(async ([name, file]) => { const i = new Image(); i.src = `assets/scene/${file}?v=${BAKED}`; await i.decode(); return [name, i]; }));
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   for (const [name, image] of loaded) {
     textures[name] = fresh(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); setup(textures[name], EXACT.has(name) ? gl.NEAREST : gl.LINEAR);
